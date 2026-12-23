@@ -9,6 +9,8 @@ public class CultivatorData {
     private int qi = 0;
     private int maxQi = 100;
     private int lifetimeDays = 36500;
+    private int maxLifetimeDays = 36500;
+    private int lifetimeTickProgress = 0;
     private int openMeridians = 1;
     private int damagedMeridians = 0;
     private String spiritualRoot = "Обычный духовный корень";
@@ -29,6 +31,8 @@ public class CultivatorData {
     public int getQi() { return qi; }
     public int getMaxQi() { return maxQi; }
     public int getLifetimeDays() { return lifetimeDays; }
+    public int getMaxLifetimeDays() { return maxLifetimeDays; }
+    public int getLifetimeTickProgress() { return lifetimeTickProgress; }
     public int getOpenMeridians() { return openMeridians; }
     public int getDamagedMeridians() { return damagedMeridians; }
     public String getSpiritualRoot() { return spiritualRoot + " (" + rootElement + ")"; }
@@ -41,6 +45,26 @@ public class CultivatorData {
     public int getCloudStepCooldown() { return cloudStepCooldown; }
     public int getSpiritualPalmCooldown() { return spiritualPalmCooldown; }
     public int getQiShieldCooldown() { return qiShieldCooldown; }
+
+    /**
+     * Игровой год жизни проходит за 365 Minecraft-дней.
+     * Возвращает true только в тот тик, когда уменьшился запас дней.
+     */
+    public boolean tickLifetime() {
+        if (lifetimeDays <= 0) return false;
+        lifetimeTickProgress++;
+        if (lifetimeTickProgress < 24000) return false;
+        lifetimeTickProgress = 0;
+        lifetimeDays--;
+        return true;
+    }
+
+    /** Продление жизни для будущих пилюль, наследий и наград. */
+    public void extendLifetime(int days) {
+        if (days <= 0) return;
+        lifetimeDays = (int) Math.min(1000000L, (long) lifetimeDays + days);
+        maxLifetimeDays = (int) Math.min(1000000L, (long) maxLifetimeDays + days);
+    }
 
     /** Уменьшает таймеры боевых техник на один серверный тик. */
     public void tickTechniqueCooldowns() {
@@ -69,7 +93,6 @@ public class CultivatorData {
     }
 
     public boolean canBreakthrough() {
-        // Прорыв разрешён только при полном резерве Ци, а не при достижении минимального порога.
         return !tribulationActive && qi >= maxQi && (realm.hasNext() || stage < 9);
     }
 
@@ -195,7 +218,7 @@ public class CultivatorData {
             realm = realm.next();
             stage = 1;
             maxQi = Math.min(1000000, maxQi + 250);
-            lifetimeDays = Math.min(1000000, lifetimeDays + 365);
+            extendLifetime(365);
             openMeridians = Math.min(12 - damagedMeridians, openMeridians + 1);
         } else {
             return false;
@@ -210,6 +233,8 @@ public class CultivatorData {
         tag.putInt("Qi", qi);
         tag.putInt("MaxQi", maxQi);
         tag.putInt("LifetimeDays", lifetimeDays);
+        tag.putInt("MaxLifetimeDays", maxLifetimeDays);
+        tag.putInt("LifetimeTickProgress", lifetimeTickProgress);
         tag.putInt("OpenMeridians", openMeridians);
         tag.putInt("DamagedMeridians", damagedMeridians);
         tag.putString("SpiritualRoot", spiritualRoot);
@@ -240,7 +265,9 @@ public class CultivatorData {
         stage = Math.max(1, Math.min(9, tag.getInt("Stage")));
         maxQi = Math.max(100, tag.getInt("MaxQi"));
         qi = Math.max(0, Math.min(maxQi, tag.getInt("Qi")));
-        lifetimeDays = Math.max(1, tag.contains("LifetimeDays") ? tag.getInt("LifetimeDays") : 36500);
+        lifetimeDays = Math.max(0, tag.contains("LifetimeDays") ? tag.getInt("LifetimeDays") : 36500);
+        maxLifetimeDays = Math.max(lifetimeDays, tag.contains("MaxLifetimeDays") ? tag.getInt("MaxLifetimeDays") : 36500);
+        lifetimeTickProgress = Math.max(0, Math.min(23999, tag.getInt("LifetimeTickProgress")));
         damagedMeridians = Math.max(0, Math.min(12, tag.getInt("DamagedMeridians")));
         openMeridians = Math.max(0, Math.min(12 - damagedMeridians,
                 tag.contains("OpenMeridians") ? tag.getInt("OpenMeridians") : 1));
@@ -269,6 +296,8 @@ public class CultivatorData {
         qi = other.qi;
         maxQi = other.maxQi;
         lifetimeDays = other.lifetimeDays;
+        maxLifetimeDays = other.maxLifetimeDays;
+        lifetimeTickProgress = other.lifetimeTickProgress;
         openMeridians = other.openMeridians;
         damagedMeridians = other.damagedMeridians;
         spiritualRoot = other.spiritualRoot;

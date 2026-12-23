@@ -6,6 +6,8 @@ import net.minecraft.entity.effect.LightningBoltEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.particles.ParticleTypes;
+import net.minecraft.potion.EffectInstance;
+import net.minecraft.potion.Effects;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvents;
@@ -54,6 +56,36 @@ public class CultivationEvents {
             data.tickDodgeCooldown();
             data.tickTechniqueCooldowns();
             boolean changed = false;
+
+            // Один день жизни уходит за один полный игровой день (24 000 тиков).
+            // Истощение не убивает персонажа: вместо этого появляются постепенно
+            // усиливающиеся ослабления, а срок можно будет восстановить пилюлями.
+            if (player.isAlive() && data.tickLifetime()) {
+                changed = true;
+                int daysLeft = data.getLifetimeDays();
+                if (daysLeft == 3650) {
+                    player.sendStatusMessage(new StringTextComponent(
+                            "§6Жизненная сущность слабеет. Осталось около десяти лет жизни."), false);
+                } else if (daysLeft == 365) {
+                    player.sendStatusMessage(new StringTextComponent(
+                            "§cОстался примерно один год жизни. Найдите способ продлить долголетие."), false);
+                } else if (daysLeft == 0) {
+                    player.sendStatusMessage(new StringTextComponent(
+                            "§4Жизненная сущность истощена! Вы не умерли, но тело стало значительно слабее."), false);
+                }
+
+                if (daysLeft <= 0) {
+                    player.addPotionEffect(new EffectInstance(Effects.WEAKNESS, 24000, 1));
+                    player.addPotionEffect(new EffectInstance(Effects.SLOWNESS, 24000, 1));
+                    player.addPotionEffect(new EffectInstance(Effects.MINING_FATIGUE, 24000, 1));
+                } else if (daysLeft <= 365) {
+                    player.addPotionEffect(new EffectInstance(Effects.WEAKNESS, 24000, 1));
+                    player.addPotionEffect(new EffectInstance(Effects.SLOWNESS, 24000, 0));
+                    player.addPotionEffect(new EffectInstance(Effects.MINING_FATIGUE, 24000, 0));
+                } else if (daysLeft <= 3650) {
+                    player.addPotionEffect(new EffectInstance(Effects.WEAKNESS, 24000, 0));
+                }
+            }
 
             if (data.isMeditating() && player.ticksExisted % 20 == 0) {
                 net.minecraft.util.math.vector.Vector3d motion = player.getMotion();
