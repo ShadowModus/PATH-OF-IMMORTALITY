@@ -87,6 +87,14 @@ public class CultivationEvents {
                 }
             }
 
+            // После полного истощения ослабления поддерживаются постоянно,
+            // но обновляются раз в минуту игрового времени, а не каждый тик.
+            if (data.getLifetimeDays() <= 0 && player.ticksExisted % 1200 == 0) {
+                player.addPotionEffect(new EffectInstance(Effects.WEAKNESS, 2400, 1));
+                player.addPotionEffect(new EffectInstance(Effects.SLOWNESS, 2400, 1));
+                player.addPotionEffect(new EffectInstance(Effects.MINING_FATIGUE, 2400, 1));
+            }
+
             if (data.isMeditating() && player.ticksExisted % 20 == 0) {
                 net.minecraft.util.math.vector.Vector3d motion = player.getMotion();
                 boolean still = player.isAlive() && !player.isSprinting()
