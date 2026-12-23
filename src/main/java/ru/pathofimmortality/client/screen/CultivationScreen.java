@@ -143,19 +143,21 @@ public class CultivationScreen extends Screen {
                 data.lifetimeDays <= 365 ? 0xFF9C493C : 0xFF668A62);
         drawString(matrix, font, ageingDescription(),
                 left + 196, top + 94, data.lifetimeDays <= 3650 ? 0xFF8A4134 : 0xFF49351F);
-        drawString(matrix, font, "Основной путь:", left + 196, top + 115, 0xFF624321);
+        drawString(matrix, font, "Состояние: " + (data.meditating ? "медитация" : "покой"),
+                left + 196, top + 106, 0xFF49351F);
+        drawString(matrix, font, "Основной путь:", left + 196, top + 120, 0xFF624321);
         String mainPath = data.primaryPath == null || data.primaryPath.isEmpty()
                 ? "Ещё не избран" : CultivationPath.displayName(data.primaryPath);
-        drawString(matrix, font, mainPath, left + 196, top + 127, 0xFF2F514A);
+        drawString(matrix, font, mainPath, left + 196, top + 132, 0xFF2F514A);
         drawString(matrix, font, "Доп. путь: " + (data.secondaryPath == null || data.secondaryPath.isEmpty()
-                ? "нет" : CultivationPath.displayName(data.secondaryPath)), left + 196, top + 143, 0xFF49351F);
-        drawString(matrix, font, "Мастерство: " + data.pathMastery + " / 1000", left + 196, top + 159, 0xFF49351F);
-        drawString(matrix, font, "Постижение Дао: " + data.daoInsight + " / 1000", left + 196, top + 173, 0xFF49351F);
+                ? "нет" : CultivationPath.displayName(data.secondaryPath)), left + 196, top + 148, 0xFF49351F);
+        drawString(matrix, font, "Мастерство: " + data.pathMastery + " / 1000", left + 196, top + 164, 0xFF49351F);
+        drawString(matrix, font, "Постижение Дао: " + data.daoInsight + " / 1000", left + 196, top + 178, 0xFF49351F);
         if (data.primaryPath == null || data.primaryPath.isEmpty()) {
             drawString(matrix, font, "Выбор: " + CultivationPath.selectable(pathChoiceIndex).getDisplayName(),
                     left + 196, top + 190, 0xFF286D83);
-        } else {
-            drawString(matrix, font, "Состояние: " + (data.meditating ? "медитация" : "покой"),
+        } else if (!data.tribulationActive) {
+            drawString(matrix, font, "Z / X / C — боевые техники",
                     left + 196, top + 190, 0xFF49351F);
         }
         drawString(matrix, font, "Техники:",
