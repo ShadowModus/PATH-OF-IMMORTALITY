@@ -18,6 +18,7 @@ public class CultivatorData {
     private String pathAffinity = "";
     private String primaryPath = "";
     private String secondaryPath = "";
+    private String unlockedPaths = "";
     private int pathMastery = 0;
     private int daoInsight = 0;
     private boolean meditating = false;
@@ -49,9 +50,21 @@ public class CultivatorData {
     public int getDaoInsight() { return daoInsight; }
     public boolean hasPrimaryPath() { return !primaryPath.isEmpty(); }
 
+    public boolean isPathUnlocked(String id) {
+        CultivationPath path = CultivationPath.byId(id);
+        return path != null && (!path.isHidden() || ("," + unlockedPaths + ",").contains("," + id + ","));
+    }
+
+    public boolean unlockHiddenPath(String id) {
+        CultivationPath path = CultivationPath.byId(id);
+        if (path == null || !path.isHidden() || isPathUnlocked(id)) return false;
+        unlockedPaths = unlockedPaths.isEmpty() ? id : unlockedPaths + "," + id;
+        return true;
+    }
+
     public boolean choosePrimaryPath(String id) {
         CultivationPath path = CultivationPath.byId(id);
-        if (path == null || path.isHidden() || !primaryPath.isEmpty()) return false;
+        if (path == null || !isPathUnlocked(id) || !primaryPath.isEmpty()) return false;
         primaryPath = path.getId();
         pathMastery = pathAffinity.equals(primaryPath) ? 5 : 0;
         return true;
@@ -59,7 +72,8 @@ public class CultivatorData {
 
     public boolean learnSecondaryPath(String id) {
         CultivationPath path = CultivationPath.byId(id);
-        if (primaryPath.isEmpty() || !secondaryPath.isEmpty() || path == null || path.isHidden() || primaryPath.equals(id)) return false;
+        if (primaryPath.isEmpty() || !secondaryPath.isEmpty() || path == null
+                || !isPathUnlocked(id) || CultivationPath.compatibility(primaryPath, id) < 0) return false;
         secondaryPath = path.getId();
         return true;
     }
@@ -328,6 +342,7 @@ public class CultivatorData {
         tag.putString("PathAffinity", pathAffinity);
         tag.putString("PrimaryPath", primaryPath);
         tag.putString("SecondaryPath", secondaryPath);
+        tag.putString("UnlockedPaths", unlockedPaths);
         tag.putInt("PathMastery", pathMastery);
         tag.putInt("DaoInsight", daoInsight);
         tag.putBoolean("Meditating", meditating);
@@ -368,6 +383,7 @@ public class CultivatorData {
         pathAffinity = tag.contains("PathAffinity") ? tag.getString("PathAffinity") : "";
         primaryPath = tag.getString("PrimaryPath");
         secondaryPath = tag.getString("SecondaryPath");
+        unlockedPaths = tag.getString("UnlockedPaths");
         pathMastery = Math.max(0, Math.min(1000, tag.getInt("PathMastery")));
         daoInsight = Math.max(0, Math.min(1000, tag.getInt("DaoInsight")));
         meditating = tag.getBoolean("Meditating");
@@ -401,6 +417,7 @@ public class CultivatorData {
         pathAffinity = other.pathAffinity;
         primaryPath = other.primaryPath;
         secondaryPath = other.secondaryPath;
+        unlockedPaths = other.unlockedPaths;
         pathMastery = other.pathMastery;
         daoInsight = other.daoInsight;
         meditating = other.meditating;
