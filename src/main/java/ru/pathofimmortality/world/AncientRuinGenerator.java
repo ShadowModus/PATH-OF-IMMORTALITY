@@ -68,7 +68,7 @@ public final class AncientRuinGenerator {
             BlockPos pos = pending.sect.getPosition();
             // Владение занимает примерно 45x45 блоков. Не трогаем соседние чанки,
             // пока они не загружены естественным образом игроком/сервером.
-            if (!pending.world.isAreaLoaded(pos.add(-23, -42, -23), pos.add(23, 8, 23))) {
+            if (!pending.world.isAreaLoaded(pos.add(-23, 0, -23), pos.add(23, 255, 23))) {
                 PENDING_RUINS.add(pending);
                 return;
             }
