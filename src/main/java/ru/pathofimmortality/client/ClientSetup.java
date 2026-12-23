@@ -44,13 +44,15 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        // Keep this registration visible in the log while diagnosing the guardian renderer.
-        RenderingRegistry.registerEntityRenderingHandler(
-                ModEntities.ANCIENT_GUARDIAN.get(), AncientGuardianRenderer::new);
-        LOGGER.info("Ancient Guardian renderer registration executed. Entity ID: {}",
-                ModEntities.ANCIENT_GUARDIAN.getId());
-
         event.enqueueWork(() -> {
+            // Регистрируем рендерер в главном потоке клиента вместе с клавишами.
+            // Это исключает ситуацию, когда сущность уже загружается, а её рендерер
+            // ещё не добавлен в EntityRendererManager.
+            RenderingRegistry.registerEntityRenderingHandler(
+                    ModEntities.ANCIENT_GUARDIAN.get(), AncientGuardianRenderer::new);
+            LOGGER.info("Ancient Guardian renderer registered. Entity ID: {}",
+                    ModEntities.ANCIENT_GUARDIAN.getId());
+
             ClientRegistry.registerKeyBinding(OPEN_CULTIVATION);
             ClientRegistry.registerKeyBinding(DODGE);
             ClientRegistry.registerKeyBinding(CLOUD_STEP);
