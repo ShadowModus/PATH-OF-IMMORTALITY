@@ -19,7 +19,7 @@ import java.util.Random;
 public final class AncientDungeonBuilder {
     // Временный диагностический переключатель: false отключает только появление хранителей.
     // После проверки вернуть true, не меняя остальную генерацию руин.
-    private static final boolean ENABLE_GUARDIAN_SPAWNING = false;
+    private static final boolean ENABLE_GUARDIAN_SPAWNING = true;
 
     private AncientDungeonBuilder() { }
 
