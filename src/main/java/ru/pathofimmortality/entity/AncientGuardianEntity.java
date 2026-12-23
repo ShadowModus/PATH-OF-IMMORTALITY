@@ -2,13 +2,10 @@ package ru.pathofimmortality.entity;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.ai.goal.HurtByTargetGoal;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.goal.LookAtGoal;
-import net.minecraft.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.entity.ai.goal.NearestAttackableTargetGoal;
 import net.minecraft.entity.effect.LightningBoltEntity;
-import net.minecraft.entity.monster.MonsterEntity;
+import net.minecraft.entity.monster.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.network.datasync.DataParameter;
@@ -23,7 +20,7 @@ import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
 
 /** Уникальный хранитель древней секты. Вариант определяет внешний вид и боевые умения. */
-public class AncientGuardianEntity extends MonsterEntity {
+public class AncientGuardianEntity extends ZombieEntity {
     public static final int JADE = 0, THUNDER = 1, VOID = 2, SWORD = 3;
     private static final DataParameter<Integer> GUARDIAN_VARIANT =
             EntityDataManager.createKey(AncientGuardianEntity.class, DataSerializers.VARINT);
@@ -52,10 +49,9 @@ public class AncientGuardianEntity extends MonsterEntity {
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.12D, true));
-        this.goalSelector.addGoal(2, new LookAtGoal(this, PlayerEntity.class, 12.0F));
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, true));
+        // Используем проверенные цели и ближний бой ванильного зомби.
+        super.registerGoals();
+        this.goalSelector.addGoal(8, new LookAtGoal(this, PlayerEntity.class, 12.0F));
     }
 
     public int getGuardianVariant() { return this.dataManager.get(GUARDIAN_VARIANT); }
