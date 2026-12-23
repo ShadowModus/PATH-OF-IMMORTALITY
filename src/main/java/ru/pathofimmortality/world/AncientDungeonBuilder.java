@@ -244,7 +244,7 @@ public final class AncientDungeonBuilder {
         if (!existing) {
             AncientGuardianEntity guardian = ModEntities.ANCIENT_GUARDIAN.get().create(w);
             if (guardian != null) {
-                guardian.setLocationAndAngles(c.getX() + 0.5D, c.getY() + 2.0D, c.getZ() + 0.5D, 0.0F, 0.0F, 0.0F);
+                guardian.setLocationAndAngles(c.getX() + 0.5D, c.getY() + 2.0D, c.getZ() + 0.5D, 0.0F, 0.0F);
                 guardian.setGuardianVariant(guardianVariant(id));
                 guardian.setCustomName(new StringTextComponent(guardianName(id)));
                 guardian.setCustomNameVisible(true);
