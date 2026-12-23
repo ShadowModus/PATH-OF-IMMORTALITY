@@ -103,6 +103,10 @@ public class CultivatorData {
         if (amount > 0) qi = Math.min(maxQi, qi + amount);
     }
 
+    public void setQi(int amount) {
+        qi = Math.max(0, Math.min(maxQi, amount));
+    }
+
     public void spendQi(int amount) {
         if (amount > 0) qi = Math.max(0, qi - amount);
     }
