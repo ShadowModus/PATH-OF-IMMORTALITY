@@ -13,7 +13,7 @@ import net.minecraft.world.server.ServerWorld;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import ru.pathofimmortality.PathOfImmortality;
@@ -99,7 +99,7 @@ public final class AncientRuinGenerator {
     }
 
     @SubscribeEvent
-    public static void onServerStopped(ServerStoppedEvent event) {
+    public static void onServerStopped(FMLServerStoppedEvent event) {
         PENDING_RUINS.clear();
         PENDING_KEYS.clear();
     }
