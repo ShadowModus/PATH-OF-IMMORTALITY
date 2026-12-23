@@ -96,22 +96,33 @@ public class CultivationEvents {
                             * (Math.PI / 180.0D);
                     double angle = baseAngle + index * (Math.PI * 2.0D / 3.0D);
                     double radius = 3.0D + (index % 2) * 1.5D;
-                    double sx = data.getTribulationX() + Math.cos(angle) * radius;
-                    double sz = data.getTribulationZ() + Math.sin(angle) * radius;
                     ServerWorld world = (ServerWorld) player.world;
+                    double sx;
+                    double sy;
+                    double sz;
 
                     if (warningIndex >= 0) {
-                        world.spawnParticle(ParticleTypes.CRIT, sx, data.getTribulationY() + 0.2D,
+                        // Новая метка привязывается к текущему положению игрока.
+                        // После появления метки точка фиксируется до удара, чтобы уклонение
+                        // оставалось возможным и молния не "догоняла" игрока.
+                        sx = player.getPosX() + Math.cos(angle) * radius;
+                        sy = player.getPosY();
+                        sz = player.getPosZ() + Math.sin(angle) * radius;
+                        data.setNextLightningPosition(sx, sy, sz);
+                        world.spawnParticle(ParticleTypes.CRIT, sx, sy + 0.2D,
                                 sz, 22, 0.35D, 0.45D, 0.35D, 0.02D);
                         world.playSound(null, player.getPosition(), SoundEvents.BLOCK_BEACON_AMBIENT,
                                 SoundCategory.PLAYERS, 0.7F, 0.8F);
                         player.sendStatusMessage(new StringTextComponent(
                                 "§bМетка молнии! Посмотрите на неё и нажмите Left Alt для уворота назад."), true);
                     } else {
+                        sx = data.getNextLightningX();
+                        sy = data.getNextLightningY();
+                        sz = data.getNextLightningZ();
                         LightningBoltEntity bolt = new LightningBoltEntity(EntityType.LIGHTNING_BOLT, world);
-                        bolt.setPosition(sx, data.getTribulationY(), sz);
+                        bolt.setPosition(sx, sy, sz);
                         world.addEntity(bolt);
-                        if (player.getDistanceSq(sx, data.getTribulationY(), sz) < 16.0D) {
+                        if (player.getDistanceSq(sx, sy, sz) < 16.0D) {
                             data.failTribulation();
                             player.sendStatusMessage(new StringTextComponent(
                                     "§cНебесная кара провалена! Потеряна Ци, меридианы повреждены."), true);
