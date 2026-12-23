@@ -69,8 +69,13 @@ public class AncientSectWorldData extends WorldSavedData {
                     current.z = candidateZ;
                 }
             }
-            // Даже при необычном seed оставляем последнюю безопасную точку,
-            // а не запускаем бесконечный поиск координат.
+            if (!valid) {
+                // Детерминированный запасной вариант далеко от случайного кольца
+                // и от уже размещённых владений.
+                double angle = i * (Math.PI / 2.0D);
+                current.x = AncientSectRecord.alignToChunkCenter(spawn.getX() + (int) (Math.cos(angle) * 9000.0D));
+                current.z = AncientSectRecord.alignToChunkCenter(spawn.getZ() + (int) (Math.sin(angle) * 9000.0D));
+            }
         }
     }
 
