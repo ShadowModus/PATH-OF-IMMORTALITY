@@ -347,7 +347,7 @@ public final class AncientRuinGenerator {
                     Blocks.LIME_CONCRETE.getDefaultState(), Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
                     Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(), true);
             if ("heaven_thunder".equals(id)) return new Palette(
-                    Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.BLACKSTONE_BRICKS.getDefaultState(),
+                    Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(),
                     Blocks.OBSIDIAN.getDefaultState(), Blocks.GILDED_BLACKSTONE.getDefaultState(),
                     Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState(),
                     Blocks.REDSTONE_LAMP.getDefaultState(), Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.getDefaultState(),
