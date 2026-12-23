@@ -15,6 +15,11 @@ public class CultivatorData {
     private int damagedMeridians = 0;
     private String spiritualRoot = "Обычный духовный корень";
     private String rootElement = "Дерево";
+    private String pathAffinity = "";
+    private String primaryPath = "";
+    private String secondaryPath = "";
+    private int pathMastery = 0;
+    private int daoInsight = 0;
     private boolean meditating = false;
     private boolean tribulationActive = false;
     private int tribulationTicks = 0;
@@ -37,6 +42,35 @@ public class CultivatorData {
     public int getDamagedMeridians() { return damagedMeridians; }
     public String getSpiritualRoot() { return spiritualRoot + " (" + rootElement + ")"; }
     public String getRootElement() { return rootElement; }
+    public String getPathAffinity() { return pathAffinity; }
+    public String getPrimaryPath() { return primaryPath; }
+    public String getSecondaryPath() { return secondaryPath; }
+    public int getPathMastery() { return pathMastery; }
+    public int getDaoInsight() { return daoInsight; }
+    public boolean hasPrimaryPath() { return !primaryPath.isEmpty(); }
+
+    public boolean choosePrimaryPath(String id) {
+        CultivationPath path = CultivationPath.byId(id);
+        if (path == null || path.isHidden() || !primaryPath.isEmpty()) return false;
+        primaryPath = path.getId();
+        pathMastery = pathAffinity.equals(primaryPath) ? 5 : 0;
+        return true;
+    }
+
+    public boolean learnSecondaryPath(String id) {
+        CultivationPath path = CultivationPath.byId(id);
+        if (primaryPath.isEmpty() || !secondaryPath.isEmpty() || path == null || path.isHidden() || primaryPath.equals(id)) return false;
+        secondaryPath = path.getId();
+        return true;
+    }
+
+    public void addPathMastery(int amount) {
+        if (amount > 0 && !primaryPath.isEmpty()) pathMastery = Math.min(1000, pathMastery + amount);
+    }
+
+    public void addDaoInsight(int amount) {
+        if (amount > 0) daoInsight = Math.min(1000, daoInsight + amount);
+    }
     public boolean isMeditating() { return meditating; }
     public boolean isTribulationActive() { return tribulationActive; }
     public int getTribulationTicks() { return tribulationTicks; }
@@ -179,14 +213,22 @@ public class CultivatorData {
     }
 
     public void initializeRoot(java.util.UUID playerId) {
-        if (!"Обычный духовный корень".equals(spiritualRoot)) return;
-        int roll = Math.floorMod(playerId.hashCode(), 100);
-        String[] elements = new String[] {"Дерево", "Огонь", "Земля", "Металл", "Вода"};
-        rootElement = elements[Math.floorMod(playerId.hashCode() * 31, elements.length)];
-        if (roll < 3) spiritualRoot = "Небесный духовный корень";
-        else if (roll < 15) spiritualRoot = "Высший духовный корень";
-        else if (roll < 45) spiritualRoot = "Средний духовный корень";
-        else spiritualRoot = "Обычный духовный корень";
+        if ("Обычный духовный корень".equals(spiritualRoot)) {
+            int roll = Math.floorMod(playerId.hashCode(), 100);
+            String[] elements = new String[] {"Дерево", "Огонь", "Земля", "Металл", "Вода"};
+            rootElement = elements[Math.floorMod(playerId.hashCode() * 31, elements.length)];
+            if (roll < 3) spiritualRoot = "Небесный духовный корень";
+            else if (roll < 15) spiritualRoot = "Высший духовный корень";
+            else if (roll < 45) spiritualRoot = "Средний духовный корень";
+            else spiritualRoot = "Обычный духовный корень";
+        }
+        if (pathAffinity == null || pathAffinity.isEmpty()) {
+            String[] ids = {"sword", "body", "elemental", "alchemy", "formation", "spirit", "space_time", "demonic"};
+            int elementBias = "Металл".equals(rootElement) ? 0 : "Земля".equals(rootElement) ? 1
+                    : "Огонь".equals(rootElement) ? 2 : "Дерево".equals(rootElement) ? 3 : 5;
+            int roll = Math.floorMod(playerId.hashCode() ^ (playerId.hashCode() >>> 16), 100);
+            pathAffinity = ids[roll < 55 ? elementBias : Math.floorMod(roll, ids.length)];
+        }
     }
 
     public void setDamagedMeridians(int value) {
@@ -239,6 +281,11 @@ public class CultivatorData {
         tag.putInt("DamagedMeridians", damagedMeridians);
         tag.putString("SpiritualRoot", spiritualRoot);
         tag.putString("RootElement", rootElement);
+        tag.putString("PathAffinity", pathAffinity);
+        tag.putString("PrimaryPath", primaryPath);
+        tag.putString("SecondaryPath", secondaryPath);
+        tag.putInt("PathMastery", pathMastery);
+        tag.putInt("DaoInsight", daoInsight);
         tag.putBoolean("Meditating", meditating);
         tag.putBoolean("TribulationActive", tribulationActive);
         tag.putInt("TribulationTicks", tribulationTicks);
@@ -274,6 +321,11 @@ public class CultivatorData {
         spiritualRoot = tag.contains("SpiritualRoot")
                 ? tag.getString("SpiritualRoot") : "Обычный духовный корень";
         rootElement = tag.contains("RootElement") ? tag.getString("RootElement") : "Дерево";
+        pathAffinity = tag.contains("PathAffinity") ? tag.getString("PathAffinity") : "";
+        primaryPath = tag.getString("PrimaryPath");
+        secondaryPath = tag.getString("SecondaryPath");
+        pathMastery = Math.max(0, Math.min(1000, tag.getInt("PathMastery")));
+        daoInsight = Math.max(0, Math.min(1000, tag.getInt("DaoInsight")));
         meditating = tag.getBoolean("Meditating");
         tribulationActive = tag.getBoolean("TribulationActive");
         tribulationTicks = Math.max(0, tag.getInt("TribulationTicks"));
@@ -302,6 +354,11 @@ public class CultivatorData {
         damagedMeridians = other.damagedMeridians;
         spiritualRoot = other.spiritualRoot;
         rootElement = other.rootElement;
+        pathAffinity = other.pathAffinity;
+        primaryPath = other.primaryPath;
+        secondaryPath = other.secondaryPath;
+        pathMastery = other.pathMastery;
+        daoInsight = other.daoInsight;
         meditating = other.meditating;
         tribulationActive = other.tribulationActive;
         tribulationTicks = other.tribulationTicks;
