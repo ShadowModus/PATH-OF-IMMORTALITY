@@ -9,7 +9,7 @@ import ru.pathofimmortality.PathOfImmortality;
 import ru.pathofimmortality.cultivation.CultivatorData;
 
 public final class CultivationNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(PathOfImmortality.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static int id = 0;
