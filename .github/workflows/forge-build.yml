@@ -1,0 +1,62 @@
+name: PATH OF IMMORTALITY - Forge build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: path-of-immortality-forge-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify source and resources
+        run: |
+          set -euo pipefail
+          test -f build.gradle
+          test -f src/main/resources/pack.mcmeta
+          test -f src/main/resources/assets/pathofimmortality/models/item/spirit_stone.json
+          test -f src/main/resources/assets/pathofimmortality/textures/item/spirit_stone.png
+
+      - name: Set up Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '7.3.3'
+
+      - name: Build Forge mod
+        run: gradle --no-daemon clean build --stacktrace
+
+      - name: Verify jar resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR_FILE="$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' | head -n 1)"
+          test -n "$JAR_FILE"
+          jar tf "$JAR_FILE" | grep -Fx 'pack.mcmeta'
+          jar tf "$JAR_FILE" | grep -Fx 'assets/pathofimmortality/models/item/spirit_stone.json'
+          jar tf "$JAR_FILE" | grep -Fx 'assets/pathofimmortality/textures/item/spirit_stone.png'
+          jar tf "$JAR_FILE" | grep -Fx 'data/pathofimmortality/recipes/qi_pill.json'
+
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: path-of-immortality-fixed
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
