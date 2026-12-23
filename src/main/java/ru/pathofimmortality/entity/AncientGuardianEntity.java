@@ -117,7 +117,7 @@ public class AncientGuardianEntity extends MonsterEntity {
                 pulseAt(new Vector3d(target.getPosX(), target.getPosY(), target.getPosZ()), 4.5D, 6.0F);
                 break;
         }
-        playSound(SoundEvents.EVOCATION_ILLAGER_CAST_SPELL, 1.0F, 0.65F + rand.nextFloat() * 0.2F);
+        playSound(SoundEvents.ENTITY_EVOKER_CAST_SPELL, 1.0F, 0.65F + rand.nextFloat() * 0.2F);
     }
 
     private void pulse(double radius, float damage) {
