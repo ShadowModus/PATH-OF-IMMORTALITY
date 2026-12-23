@@ -18,6 +18,7 @@ public class CultivatorData {
     private int tribulationTicks = 0;
     private int tribulationStrikes = 0;
     private double tribulationX = 0, tribulationY = 0, tribulationZ = 0;
+    private double nextLightningX = 0, nextLightningY = 0, nextLightningZ = 0;
     private int dodgeCooldown = 0;
     private int cloudStepCooldown = 0;
     private int spiritualPalmCooldown = 0;
@@ -108,6 +109,16 @@ public class CultivatorData {
     public double getTribulationX() { return tribulationX; }
     public double getTribulationY() { return tribulationY; }
     public double getTribulationZ() { return tribulationZ; }
+
+    /** Сохраняет точку следующего удара после появления предупреждающей метки. */
+    public void setNextLightningPosition(double x, double y, double z) {
+        nextLightningX = x;
+        nextLightningY = y;
+        nextLightningZ = z;
+    }
+    public double getNextLightningX() { return nextLightningX; }
+    public double getNextLightningY() { return nextLightningY; }
+    public double getNextLightningZ() { return nextLightningZ; }
 
     public int getMeditationGain() {
         int base = spiritualRoot.contains("Небесный") ? 5
@@ -210,6 +221,9 @@ public class CultivatorData {
         tag.putDouble("TribulationX", tribulationX);
         tag.putDouble("TribulationY", tribulationY);
         tag.putDouble("TribulationZ", tribulationZ);
+        tag.putDouble("NextLightningX", nextLightningX);
+        tag.putDouble("NextLightningY", nextLightningY);
+        tag.putDouble("NextLightningZ", nextLightningZ);
         tag.putInt("DodgeCooldown", dodgeCooldown);
         tag.putInt("CloudStepCooldown", cloudStepCooldown);
         tag.putInt("SpiritualPalmCooldown", spiritualPalmCooldown);
@@ -240,6 +254,9 @@ public class CultivatorData {
         tribulationX = tag.getDouble("TribulationX");
         tribulationY = tag.getDouble("TribulationY");
         tribulationZ = tag.getDouble("TribulationZ");
+        nextLightningX = tag.getDouble("NextLightningX");
+        nextLightningY = tag.getDouble("NextLightningY");
+        nextLightningZ = tag.getDouble("NextLightningZ");
         dodgeCooldown = Math.max(0, tag.getInt("DodgeCooldown"));
         cloudStepCooldown = Math.max(0, tag.getInt("CloudStepCooldown"));
         spiritualPalmCooldown = Math.max(0, tag.getInt("SpiritualPalmCooldown"));
@@ -263,6 +280,9 @@ public class CultivatorData {
         tribulationX = other.tribulationX;
         tribulationY = other.tribulationY;
         tribulationZ = other.tribulationZ;
+        nextLightningX = other.nextLightningX;
+        nextLightningY = other.nextLightningY;
+        nextLightningZ = other.nextLightningZ;
         dodgeCooldown = other.dodgeCooldown;
         cloudStepCooldown = other.cloudStepCooldown;
         spiritualPalmCooldown = other.spiritualPalmCooldown;
