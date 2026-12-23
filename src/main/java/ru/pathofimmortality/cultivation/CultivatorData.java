@@ -108,18 +108,33 @@ public class CultivatorData {
     }
 
     public boolean tryUseCloudStep() {
-        if (qi < 20 || cloudStepCooldown > 0 || tribulationActive) return false;
-        spendQi(20); cloudStepCooldown = 60; meditating = false; return true;
+        int cost = getTechniqueQiCost(20, "cloud_step");
+        if (qi < cost || cloudStepCooldown > 0 || tribulationActive) return false;
+        spendQi(cost);
+        cloudStepCooldown = followsPath("space_time") ? 50 : 60;
+        addPathMastery(1);
+        meditating = false;
+        return true;
     }
 
     public boolean tryUseSpiritualPalm() {
-        if (qi < 25 || spiritualPalmCooldown > 0 || tribulationActive) return false;
-        spendQi(25); spiritualPalmCooldown = 50; meditating = false; return true;
+        int cost = getTechniqueQiCost(25, "spiritual_palm");
+        if (qi < cost || spiritualPalmCooldown > 0 || tribulationActive) return false;
+        spendQi(cost);
+        spiritualPalmCooldown = 50;
+        addPathMastery(1);
+        meditating = false;
+        return true;
     }
 
     public boolean tryUseQiShield() {
-        if (qi < 30 || qiShieldCooldown > 0 || tribulationActive) return false;
-        spendQi(30); qiShieldCooldown = 200; meditating = false; return true;
+        int cost = getTechniqueQiCost(30, "qi_shield");
+        if (qi < cost || qiShieldCooldown > 0 || tribulationActive) return false;
+        spendQi(cost);
+        qiShieldCooldown = 200;
+        addPathMastery(1);
+        meditating = false;
+        return true;
     }
 
     public int getRequiredQi() {
@@ -177,10 +192,37 @@ public class CultivatorData {
     public double getNextLightningY() { return nextLightningY; }
     public double getNextLightningZ() { return nextLightningZ; }
 
+    private boolean followsPath(String id) {
+        return id.equals(primaryPath) || id.equals(secondaryPath);
+    }
+
+    public int getTechniqueQiCost(int baseCost, String technique) {
+        int discount = followsPath("alchemy") ? 2 : 0;
+        if ("cloud_step".equals(technique) && followsPath("sword")) discount += 3;
+        if ("qi_shield".equals(technique) && followsPath("body")) discount += 5;
+        if ("spiritual_palm".equals(technique) && followsPath("demonic")) discount += 2;
+        return Math.max(1, baseCost - discount);
+    }
+
+    public double getCloudStepDistanceMultiplier() {
+        return followsPath("space_time") ? 1.35D : followsPath("sword") ? 1.15D : 1.0D;
+    }
+
+    public float getSpiritualPalmDamageBonus() {
+        return followsPath("elemental") ? 1.5F : followsPath("sword") ? 1.0F
+                : followsPath("demonic") ? 1.25F : 0.0F;
+    }
+
+    public int getQiShieldDurationTicks() {
+        return 100 + (followsPath("body") ? 60 : followsPath("formation") ? 80
+                : followsPath("spirit") ? 30 : 0);
+    }
+
     public int getMeditationGain() {
         int base = spiritualRoot.contains("Небесный") ? 5
                 : spiritualRoot.contains("Высший") ? 3
                 : spiritualRoot.contains("Средний") ? 2 : 1;
+        if (followsPath("alchemy") || followsPath("spirit")) base++;
         return Math.max(1, base - Math.min(3, damagedMeridians / 3));
     }
 
