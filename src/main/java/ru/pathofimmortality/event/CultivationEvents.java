@@ -52,13 +52,15 @@ public class CultivationEvents {
             data.tickDodgeCooldown();
             boolean changed = false;
 
+            // Meditation is server-authoritative. Do not require onGround:
+            // small steps, slabs and minor vertical settling must not cancel it.
             if (data.isMeditating() && player.ticksExisted % 20 == 0) {
                 net.minecraft.util.math.vector.Vector3d motion = player.getMotion();
-                boolean still = player.isAlive() && !player.isSprinting() && player.isOnGround()
+                boolean still = player.isAlive() && !player.isSprinting()
                         && motion.x * motion.x + motion.z * motion.z < 0.0025D;
                 if (!still) {
                     data.setMeditating(false);
-                    player.sendStatusMessage(new StringTextComponent("§7Медитация прервана движением."), true);
+                    player.sendStatusMessage(new StringTextComponent("§7Медитация прервана: вы начали двигаться."), true);
                     changed = true;
                 } else if (data.getQi() >= data.getMaxQi()) {
                     data.setMeditating(false);
@@ -67,7 +69,10 @@ public class CultivationEvents {
                 } else {
                     int before = data.getQi();
                     data.addQi(data.getMeditationGain());
-                    changed = data.getQi() != before;
+                    int gained = data.getQi() - before;
+                    player.sendStatusMessage(new StringTextComponent(
+                            "§bМедитация: +" + gained + " Ци §7(" + data.getQi() + "/" + data.getMaxQi() + ")"), true);
+                    changed = gained > 0;
                     if (data.getQi() >= data.getMaxQi()) {
                         data.setMeditating(false);
                         player.sendStatusMessage(new StringTextComponent("§bЗапас Ци достиг предела."), true);
@@ -143,6 +148,7 @@ public class CultivationEvents {
                 if (data.isMeditating()) {
                     data.setMeditating(false);
                     if (player instanceof ServerPlayerEntity) {
+                        player.sendStatusMessage(new StringTextComponent("§7Медитация прервана полученным уроном."), true);
                         CultivationNetwork.sync((ServerPlayerEntity) player, data);
                     }
                 }
