@@ -122,16 +122,27 @@ public final class AncientDungeonBuilder {
         }
 
         // Уникальный босс с собственной геометрией, текстурой и боевыми умениями.
-        AncientGuardianEntity guardian = ModEntities.ANCIENT_GUARDIAN.get().create(world);
-        if (guardian != null) {
-            // Пол занимает y=0, алтарь — y=1; моб появляется над ним в свободном объёме.
-            guardian.setLocationAndAngles(center.getX() + 0.5D, center.getY() + 2.0D, center.getZ() + 0.5D, 0.0F, 0.0F);
-            guardian.setGuardianVariant(guardianVariant(sectId));
-            guardian.setCustomName(new StringTextComponent(guardianName(sectId)));
-            guardian.setCustomNameVisible(true);
-            guardian.enablePersistence();
-            guardian.setItemStackToSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND, new ItemStack(Items.IRON_SWORD));
-            world.addEntity(guardian);
+        // Повторная загрузка чанка или повтор генерации после прерывания не должна
+        // создавать второго хранителя в том же святилище.
+        BlockPos guardianMin = center.add(-5, -1, -5);
+        BlockPos guardianMax = center.add(6, 7, 6);
+        net.minecraft.util.math.AxisAlignedBB guardianArea = new net.minecraft.util.math.AxisAlignedBB(
+                guardianMin, guardianMax);
+        boolean guardianAlreadyPresent = !world.getEntitiesWithinAABB(
+                AncientGuardianEntity.class, guardianArea, entity -> entity.isAlive()).isEmpty();
+
+        if (!guardianAlreadyPresent) {
+            AncientGuardianEntity guardian = ModEntities.ANCIENT_GUARDIAN.get().create(world);
+            if (guardian != null) {
+                // Пол занимает y=0, алтарь — y=1; моб появляется над ним в свободном объёме.
+                guardian.setLocationAndAngles(center.getX() + 0.5D, center.getY() + 2.0D, center.getZ() + 0.5D, 0.0F, 0.0F);
+                guardian.setGuardianVariant(guardianVariant(sectId));
+                guardian.setCustomName(new StringTextComponent(guardianName(sectId)));
+                guardian.setCustomNameVisible(true);
+                guardian.enablePersistence();
+                guardian.setItemStackToSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND, new ItemStack(Items.IRON_SWORD));
+                world.addEntity(guardian);
+            }
         }
     }
 
