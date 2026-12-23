@@ -21,10 +21,10 @@ public class CultivationActionPacket {
                 if (p.action == TOGGLE_MEDITATION) data.setMeditating(!data.isMeditating());
                 else if (p.action == BREAKTHROUGH) {
                     if (data.canBreakthrough()) {
-                        data.beginTribulation(player.getX(), player.getY(), player.getZ());
-                        player.displayClientMessage(new net.minecraft.util.text.StringTextComponent("§bНебесные тучи сгущаются... Уклоняйтесь от трёх ударов молнии!"), true);
+                        data.beginTribulation(player.getPosX(), player.getPosY(), player.getPosZ());
+                        player.sendStatusMessage(new net.minecraft.util.text.StringTextComponent("§bНебесные тучи сгущаются... Уклоняйтесь от трёх ударов молнии!"), true);
                     } else {
-                        player.displayClientMessage(new net.minecraft.util.text.StringTextComponent("§cНедостаточно Ци или прорыв уже начат."), true);
+                        player.sendStatusMessage(new net.minecraft.util.text.StringTextComponent("§cНедостаточно Ци или прорыв уже начат."), true);
                     }
                 }
                 CultivationNetwork.sync(player, data);
