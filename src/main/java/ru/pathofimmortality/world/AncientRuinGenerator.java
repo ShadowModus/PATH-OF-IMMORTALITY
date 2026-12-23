@@ -6,11 +6,12 @@ import net.minecraft.block.ChestBlock;
 import net.minecraft.tileentity.ChestTileEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.Direction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.gen.Heightmap;
 import net.minecraft.world.World;
-import net.minecraft.world.server.ServerWorld;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
@@ -18,22 +19,20 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import ru.pathofimmortality.PathOfImmortality;
 
-import java.util.Random;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Queue;
+import java.util.Random;
 import java.util.Set;
 
-/** Небольшие процедурные руины. Каждое владение создаётся только один раз. */
+/**
+ * Генератор крупных древних владений. Постройка запускается вне ChunkEvent.Load,
+ * только когда все чанки её габаритов уже загружены.
+ */
 @Mod.EventBusSubscriber(modid = PathOfImmortality.MOD_ID)
 public final class AncientRuinGenerator {
     private AncientRuinGenerator() { }
 
-    /*
-     * ChunkEvent.Load must stay lightweight. Building a dungeon here can modify/load
-     * neighboring chunks while the current chunk is still being attached, which can
-     * cause re-entrant chunk loading and client-visible crashes.
-     */
     private static final Queue<PendingRuin> PENDING_RUINS = new ArrayDeque<>();
     private static final Set<String> PENDING_KEYS = new HashSet<>();
 
@@ -54,47 +53,34 @@ public final class AncientRuinGenerator {
             if (sect.isGenerated()) continue;
             if (Math.floorDiv(pos.getX(), 16) != chunk.getPos().x
                     || Math.floorDiv(pos.getZ(), 16) != chunk.getPos().z) continue;
-
             String key = world.getDimensionKey().getLocation() + ":" + sect.id;
-            if (PENDING_KEYS.add(key)) {
-                PENDING_RUINS.add(new PendingRuin(world, data, sect, key));
-            }
+            if (PENDING_KEYS.add(key)) PENDING_RUINS.add(new PendingRuin(world, data, sect, key));
         }
     }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || PENDING_RUINS.isEmpty()) return;
-
-        // Process at most one ruin per tick, outside the chunk-loading callback.
         PendingRuin pending = PENDING_RUINS.poll();
         if (pending == null) return;
-
         try {
             if (pending.sect.isGenerated()) return;
             BlockPos pos = pending.sect.getPosition();
-            if (!pending.world.isBlockLoaded(pos)) {
-                // Keep it queued until its owning chunk is available.
+            // Владение занимает примерно 45x45 блоков. Не трогаем соседние чанки,
+            // пока они не загружены естественным образом игроком/сервером.
+            if (!pending.world.isAreaLoaded(pos.add(-23, -42, -23), pos.add(23, 8, 23))) {
                 PENDING_RUINS.add(pending);
                 return;
             }
-
             int surfaceY = pending.world.getHeight(
                     Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
             BlockPos center = new BlockPos(pos.getX(), surfaceY, pos.getZ());
             buildRuin(pending.world, center, pending.sect.id);
-
-            if (surfaceY >= 38) {
-                AncientDungeonBuilder.build(pending.world, center, pending.sect.id);
-            }
-
+            if (surfaceY >= 52) AncientDungeonBuilder.build(pending.world, center, pending.sect.id);
             pending.sect.markGenerated();
             pending.data.markDirty();
         } finally {
-            // A re-queued task keeps its key reserved; completed tasks release it.
-            if (!PENDING_RUINS.contains(pending)) {
-                PENDING_KEYS.remove(pending.key);
-            }
+            if (!PENDING_RUINS.contains(pending)) PENDING_KEYS.remove(pending.key);
         }
     }
 
@@ -109,71 +95,275 @@ public final class AncientRuinGenerator {
         private final AncientSectWorldData data;
         private final AncientSectWorldData.AncientSectRecord sect;
         private final String key;
-
         private PendingRuin(ServerWorld world, AncientSectWorldData data,
                             AncientSectWorldData.AncientSectRecord sect, String key) {
-            this.world = world;
-            this.data = data;
-            this.sect = sect;
-            this.key = key;
+            this.world = world; this.data = data; this.sect = sect; this.key = key;
         }
     }
 
-    private static void buildRuin(ServerWorld world, BlockPos center, String id) {
-        Random random = new Random(id.hashCode() * 341873128712L + world.getSeed());
-        BlockState floor = id.equals("heaven_thunder") ? Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState() : Blocks.STONE_BRICKS.getDefaultState();
-        BlockState cracked = Blocks.CRACKED_STONE_BRICKS.getDefaultState();
-        BlockState mossy = Blocks.MOSSY_STONE_BRICKS.getDefaultState();
+    private static void buildRuin(ServerWorld world, BlockPos c, String id) {
+        Random random = new Random(world.getSeed() ^ ((long) id.hashCode() * 341873128712L));
+        Palette p = Palette.forSect(id);
+        clearAndFoundation(world, c, p, random);
+        buildOuterWall(world, c, p, random);
+        buildMainHall(world, c, p);
+        buildSidePavilions(world, c, p);
+        buildGateAndProcessionalRoad(world, c, p);
+        buildCornerPagodas(world, c, p);
+        buildCourtyard(world, c, p, random);
+        buildSectMonument(world, c, p);
+        buildSurfaceTreasures(world, c, id, random);
+    }
 
-        // Площадка 11x11, полностью внутри чанка благодаря координатам центра.
-        for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
-            BlockPos p = center.add(dx, -1, dz);
-            world.setBlockState(p, floor, 2);
-            if (Math.abs(dx) == 5 || Math.abs(dz) == 5) {
-                if (random.nextInt(100) < 68) world.setBlockState(p.up(), random.nextBoolean() ? cracked : mossy, 2);
+    private static void clearAndFoundation(ServerWorld w, BlockPos c, Palette p, Random r) {
+        // Каменная терраса 45x45 с несколькими уровнями и широкими ступенями.
+        for (int x = -22; x <= 22; x++) for (int z = -22; z <= 22; z++) {
+            int edge = Math.max(Math.abs(x), Math.abs(z));
+            BlockPos floor = c.add(x, -1, z);
+            w.setBlockState(floor, edge > 19 && r.nextInt(5) == 0 ? p.weathered : p.floor, 2);
+            if (edge <= 17) {
+                for (int y = 0; y <= 5; y++) w.setBlockState(c.add(x, y, z), Blocks.AIR.getDefaultState(), 2);
             }
         }
-
-        // Разрушенные угловые колонны и остатки стен.
-        for (int dx : new int[]{-5, 5}) for (int dz : new int[]{-5, 5}) {
-            int height = 2 + random.nextInt(3);
-            for (int y = 0; y < height; y++) world.setBlockState(center.add(dx, y, dz), y == height - 1 ? Blocks.CHISELED_STONE_BRICKS.getDefaultState() : floor, 2);
+        // Парапеты и широкая лестница с южной стороны.
+        for (int x = -7; x <= 7; x++) {
+            for (int y = 0; y < 3; y++) {
+                w.setBlockState(c.add(x, y, 22), p.trim, 2);
+                w.setBlockState(c.add(x, y, 21), p.trim, 2);
+            }
+            w.setBlockState(c.add(x, -1, 20), p.floor, 2);
         }
-        for (int i = -3; i <= 3; i++) {
-            if (random.nextBoolean()) world.setBlockState(center.add(i, 0, -5), mossy, 2);
-            if (random.nextInt(3) == 0) world.setBlockState(center.add(i, 0, 5), cracked, 2);
+    }
+
+    private static void buildOuterWall(ServerWorld w, BlockPos c, Palette p, Random r) {
+        for (int i = -20; i <= 20; i++) {
+            for (int y = 0; y <= 4; y++) {
+                if (Math.abs(i) > 5 || y > 1) {
+                    w.setBlockState(c.add(i, y, -20), p.wall, 2);
+                    w.setBlockState(c.add(i, y, 20), p.wall, 2);
+                    w.setBlockState(c.add(-20, y, i), p.wall, 2);
+                    w.setBlockState(c.add(20, y, i), p.wall, 2);
+                }
+            }
+            if (i % 4 == 0) {
+                w.setBlockState(c.add(i, 5, -20), p.roof, 2);
+                w.setBlockState(c.add(i, 5, 20), p.roof, 2);
+                w.setBlockState(c.add(-20, 5, i), p.roof, 2);
+                w.setBlockState(c.add(20, 5, i), p.roof, 2);
+            }
         }
+        for (int x : new int[]{-20, 20}) for (int z : new int[]{-20, 20}) {
+            for (int y = 0; y <= 9; y++) {
+                w.setBlockState(c.add(x, y, z), y == 9 ? p.accent : p.wall, 2);
+                if (y > 1 && y < 8) w.setBlockState(c.add(x + (x < 0 ? 1 : -1), y, z), Blocks.AIR.getDefaultState(), 2);
+            }
+            w.setBlockState(c.add(x, 10, z), p.roof, 2);
+        }
+    }
 
-        // Центральный алтарь с узнаваемым цветом для каждой древней секты.
-        BlockState core = id.equals("jade_lotus") ? Blocks.EMERALD_BLOCK.getDefaultState()
-                : id.equals("heaven_thunder") ? Blocks.REDSTONE_BLOCK.getDefaultState()
-                : id.equals("void_keepers") ? Blocks.CRYING_OBSIDIAN.getDefaultState()
-                : Blocks.LAPIS_BLOCK.getDefaultState();
-        world.setBlockState(center, Blocks.CHISELED_STONE_BRICKS.getDefaultState(), 2);
-        world.setBlockState(center.up(), core, 3);
-        world.setBlockState(center.up(2), Blocks.LANTERN.getDefaultState(), 3);
+    private static void buildMainHall(ServerWorld w, BlockPos c, Palette p) {
+        // Главный дворец 19x15, высокий зал с колоннадой и многоярусной крышей.
+        int hx = 0, hz = -8;
+        for (int x = -9; x <= 9; x++) for (int z = -7; z <= 7; z++) {
+            w.setBlockState(c.add(hx + x, 0, hz + z), p.floor, 2);
+            for (int y = 1; y <= 9; y++) {
+                boolean corner = Math.abs(x) == 9 && Math.abs(z) == 7;
+                boolean pillar = (Math.abs(x) == 8 || Math.abs(z) == 6) && (x % 4 == 0 || z % 4 == 0);
+                boolean wall = Math.abs(x) == 9 || Math.abs(z) == 7;
+                if (corner || pillar) w.setBlockState(c.add(hx + x, y, hz + z), y == 9 ? p.accent : p.column, 2);
+                else if (wall && y <= 5 && !(Math.abs(x) <= 2 && z == 7)) w.setBlockState(c.add(hx + x, y, hz + z), p.wall, 2);
+                else w.setBlockState(c.add(hx + x, y, hz + z), Blocks.AIR.getDefaultState(), 2);
+            }
+        }
+        // Внутренние колонны, ступени, тронный алтарь.
+        for (int x : new int[]{-5, 5}) for (int z : new int[]{-3, 3}) {
+            for (int y = 1; y <= 7; y++) w.setBlockState(c.add(x, y, hz + z), p.column, 2);
+        }
+        for (int step = 0; step < 4; step++)
+            for (int x = -5 - step; x <= 5 + step; x++)
+                w.setBlockState(c.add(x, step, hz + 7 + step), p.stair, 2);
+        for (int x = -3; x <= 3; x++) for (int z = -2; z <= 2; z++)
+            w.setBlockState(c.add(x, 1, hz - 1 + z), p.trim, 2);
+        w.setBlockState(c.add(0, 2, hz - 1), p.core, 3);
+        w.setBlockState(c.add(0, 3, hz - 1), p.lamp, 3);
+        // Три яруса крыши, заметные издалека.
+        roofTier(w, c.add(0, 9, hz), 11, 9, p);
+        roofTier(w, c.add(0, 11, hz), 9, 7, p);
+        roofTier(w, c.add(0, 13, hz), 6, 4, p);
+        for (int y = 9; y <= 14; y++) w.setBlockState(c.add(0, y, hz), y == 14 ? p.accent : p.column, 2);
+    }
 
-        // Сундук наследия. Предметы — временная добыча-прототип до отдельной системы артефактов.
-        BlockPos chestPos = center.add(2, 0, 2);
-        world.setBlockState(chestPos, Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, net.minecraft.util.Direction.NORTH), 3);
-        if (world.getTileEntity(chestPos) instanceof ChestTileEntity) {
-            ChestTileEntity chest = (ChestTileEntity) world.getTileEntity(chestPos);
+    private static void roofTier(ServerWorld w, BlockPos c, int rx, int rz, Palette p) {
+        for (int x = -rx; x <= rx; x++) for (int z = -rz; z <= rz; z++) {
+            if (Math.abs(x) == rx || Math.abs(z) == rz || Math.abs(x) == rx - 1 || Math.abs(z) == rz - 1)
+                w.setBlockState(c.add(x, 0, z), p.roof, 2);
+        }
+        for (int x : new int[]{-rx, rx}) for (int z : new int[]{-rz, rz})
+            w.setBlockState(c.add(x, 1, z), p.accent, 2);
+    }
+
+    private static void buildSidePavilions(ServerWorld w, BlockPos c, Palette p) {
+        pavilion(w, c.add(-13, 0, -7), p, true);
+        pavilion(w, c.add(13, 0, -7), p, true);
+        pavilion(w, c.add(-13, 0, 9), p, false);
+        pavilion(w, c.add(13, 0, 9), p, false);
+    }
+
+    private static void pavilion(ServerWorld w, BlockPos c, Palette p, boolean library) {
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            w.setBlockState(c.add(x, 0, z), p.floor, 2);
+            boolean edge = Math.abs(x) == 4 || Math.abs(z) == 4;
+            for (int y = 1; y <= 5; y++) {
+                if (edge && (x % 2 == 0 || z % 2 == 0)) w.setBlockState(c.add(x, y, z), y == 5 ? p.accent : p.column, 2);
+                else if (y <= 3) w.setBlockState(c.add(x, y, z), Blocks.AIR.getDefaultState(), 2);
+            }
+        }
+        roofTier(w, c.add(0, 6, 0), 5, 5, p);
+        if (library) {
+            for (int x = -2; x <= 2; x += 2) {
+                w.setBlockState(c.add(x, 1, -3), Blocks.BOOKSHELF.getDefaultState(), 2);
+                w.setBlockState(c.add(x, 1, 3), Blocks.BOOKSHELF.getDefaultState(), 2);
+            }
+                w.setBlockState(c.add(0, 1, 0), Blocks.LECTERN.getDefaultState(), 3);
+        } else {
+            w.setBlockState(c.add(0, 1, 0), Blocks.CAULDRON.getDefaultState(), 3);
+            w.setBlockState(c.add(0, 2, 0), p.core, 3);
+        }
+    }
+
+    private static void buildGateAndProcessionalRoad(ServerWorld w, BlockPos c, Palette p) {
+        // Торжественные врата, две башни и прямая дорога к главному залу.
+        for (int x : new int[]{-7, 7}) {
+            for (int y = 0; y <= 10; y++) {
+                w.setBlockState(c.add(x, y, 19), y == 10 ? p.accent : p.column, 2);
+                w.setBlockState(c.add(x + (x < 0 ? 1 : -1), y, 19), p.wall, 2);
+            }
+            for (int z = 17; z <= 20; z++) w.setBlockState(c.add(x, 11, z), p.roof, 2);
+        }
+        for (int x = -6; x <= 6; x++) {
+            w.setBlockState(c.add(x, 8, 19), p.roof, 2);
+            w.setBlockState(c.add(x, 9, 19), p.trim, 2);
+        }
+        for (int z = 1; z <= 18; z++) {
+            for (int x = -2; x <= 2; x++) w.setBlockState(c.add(x, 0, z), z % 4 == 0 ? p.trim : p.floor, 2);
+            if (z % 4 == 0) {
+                w.setBlockState(c.add(-4, 1, z), p.lamp, 3);
+                w.setBlockState(c.add(4, 1, z), p.lamp, 3);
+            }
+        }
+    }
+
+    private static void buildCornerPagodas(ServerWorld w, BlockPos c, Palette p) {
+        pagoda(w, c.add(-15, 0, -15), p);
+        pagoda(w, c.add(15, 0, -15), p);
+        pagoda(w, c.add(-15, 0, 15), p);
+        pagoda(w, c.add(15, 0, 15), p);
+    }
+
+    private static void pagoda(ServerWorld w, BlockPos c, Palette p) {
+        for (int y = 0; y <= 12; y++) {
+            int radius = y < 5 ? 3 : y < 9 ? 2 : 1;
+            for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
+                if (Math.abs(x) == radius || Math.abs(z) == radius)
+                    w.setBlockState(c.add(x, y, z), y == 0 || y == 4 || y == 8 || y == 12 ? p.accent : p.column, 2);
+            }
+        }
+        roofTier(w, c.add(0, 5, 0), 4, 4, p);
+        roofTier(w, c.add(0, 9, 0), 3, 3, p);
+        roofTier(w, c.add(0, 13, 0), 2, 2, p);
+        w.setBlockState(c.up(1), p.lamp, 3);
+    }
+
+    private static void buildCourtyard(ServerWorld w, BlockPos c, Palette p, Random r) {
+        for (int x = -8; x <= 8; x++) for (int z = 3; z <= 15; z++) {
+            if (Math.abs(x) == 8 || z == 3 || z == 15)
+                w.setBlockState(c.add(x, 0, z), p.trim, 2);
+        }
+        // Два бассейна/сада и каменные фонари во внутреннем дворе.
+        for (int side : new int[]{-1, 1}) {
+            int x = side * 6;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -3; dz <= 3; dz++) {
+                BlockPos pos = c.add(x + dx, 0, 8 + dz);
+                if (Math.abs(dx) == 2 || Math.abs(dz) == 3) w.setBlockState(pos, p.trim, 2);
+                else w.setBlockState(pos, idWater(p) ? Blocks.WATER.getDefaultState() : Blocks.MOSS_BLOCK.getDefaultState(), 2);
+            }
+            w.setBlockState(c.add(x, 1, 8), p.lamp, 3);
+        }
+        for (int x : new int[]{-9, 9}) for (int z : new int[]{-2, 5, 12})
+            for (int y = 0; y <= 3; y++) w.setBlockState(c.add(x, y, z), y == 3 ? p.lamp : p.column, 3);
+        for (int i = 0; i < 10; i++) {
+            int x = -17 + r.nextInt(35), z = -17 + r.nextInt(35);
+            if (Math.abs(x) > 10 || Math.abs(z) > 10)
+                w.setBlockState(c.add(x, 0, z), r.nextBoolean() ? p.weathered : p.trim, 2);
+        }
+    }
+
+    private static boolean idWater(Palette p) { return p.waterFeature; }
+
+    private static void buildSectMonument(ServerWorld w, BlockPos c, Palette p) {
+        // Монумент секты в центре двора: ступенчатый постамент и высокая духовная печать.
+        for (int y = 0; y <= 4; y++) {
+            int radius = 4 - y;
+            for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++)
+                w.setBlockState(c.add(x, y, z), y == 4 ? p.core : p.trim, 2);
+        }
+        for (int y = 5; y <= 12; y++) {
+            w.setBlockState(c.add(0, y, 0), y == 12 ? p.accent : p.column, 2);
+            if (y % 2 == 0) {
+                w.setBlockState(c.add(1, y, 0), p.accent, 2);
+                w.setBlockState(c.add(-1, y, 0), p.accent, 2);
+            }
+        }
+        w.setBlockState(c.add(0, 13, 0), p.lamp, 3);
+    }
+
+    private static void buildSurfaceTreasures(ServerWorld w, BlockPos c, String id, Random r) {
+        BlockPos chestPos = c.add(id.equals("void_keepers") ? 16 : -16, 0, 0);
+        w.setBlockState(chestPos, Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, Direction.NORTH), 3);
+        if (w.getTileEntity(chestPos) instanceof ChestTileEntity) {
+            ChestTileEntity chest = (ChestTileEntity) w.getTileEntity(chestPos);
             chest.setInventorySlotContents(0, new ItemStack(Items.ENCHANTED_BOOK));
-            chest.setInventorySlotContents(1, new ItemStack(Items.PRISMARINE_CRYSTALS, 2 + random.nextInt(4)));
-            chest.setInventorySlotContents(2, new ItemStack(Items.GOLD_INGOT, 1 + random.nextInt(3)));
+            chest.setInventorySlotContents(1, new ItemStack(Items.PRISMARINE_CRYSTALS, 3 + r.nextInt(5)));
+            chest.setInventorySlotContents(2, new ItemStack(Items.GOLD_INGOT, 4 + r.nextInt(5)));
             chest.markDirty();
         }
+    }
 
-        // Скрытая ниша под алтарём с дополнительной наградой.
-        BlockPos hidden = center.add(-2, -2, 2);
-        world.setBlockState(center.add(-2, 0, 2), Blocks.AIR.getDefaultState(), 3);
-        world.setBlockState(center.add(-2, -1, 2), Blocks.AIR.getDefaultState(), 3);
-        world.setBlockState(hidden, Blocks.CHEST.getDefaultState(), 3);
-        if (world.getTileEntity(hidden) instanceof ChestTileEntity) {
-            ChestTileEntity chest = (ChestTileEntity) world.getTileEntity(hidden);
-            chest.setInventorySlotContents(0, new ItemStack(Items.DIAMOND));
-            chest.setInventorySlotContents(1, new ItemStack(Items.ENDER_PEARL, 2));
-            chest.markDirty();
+    private static final class Palette {
+        final BlockState floor, wall, column, trim, roof, accent, core, weathered, stair, lamp;
+        final boolean waterFeature;
+        Palette(BlockState floor, BlockState wall, BlockState column, BlockState trim,
+                BlockState roof, BlockState accent, BlockState core, BlockState weathered,
+                BlockState stair, BlockState lamp, boolean waterFeature) {
+            this.floor=floor; this.wall=wall; this.column=column; this.trim=trim; this.roof=roof;
+            this.accent=accent; this.core=core; this.weathered=weathered; this.stair=stair;
+            this.lamp=lamp; this.waterFeature=waterFeature;
+        }
+        static Palette forSect(String id) {
+            if ("jade_lotus".equals(id)) return new Palette(
+                    Blocks.POLISHED_DIORITE.getDefaultState(), Blocks.PRISMARINE_BRICKS.getDefaultState(),
+                    Blocks.PRISMARINE_BRICKS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(),
+                    Blocks.DARK_PRISMARINE.getDefaultState(), Blocks.EMERALD_BLOCK.getDefaultState(),
+                    Blocks.LIME_CONCRETE.getDefaultState(), Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
+                    Blocks.DIORITE_STAIRS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(), true);
+            if ("heaven_thunder".equals(id)) return new Palette(
+                    Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.BLACKSTONE_BRICKS.getDefaultState(),
+                    Blocks.POLISHED_BLACKSTONE.getDefaultState(), Blocks.GILDED_BLACKSTONE.getDefaultState(),
+                    Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState(),
+                    Blocks.LIGHTNING_ROD.getDefaultState(), Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.getDefaultState(),
+                    Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState(), Blocks.SOUL_LANTERN.getDefaultState(), false);
+            if ("void_keepers".equals(id)) return new Palette(
+                    Blocks.DEEPSLATE_BRICKS.getDefaultState(), Blocks.POLISHED_BLACKSTONE.getDefaultState(),
+                    Blocks.CRYING_OBSIDIAN.getDefaultState(), Blocks.PURPUR_BLOCK.getDefaultState(),
+                    Blocks.PURPUR_BLOCK.getDefaultState(), Blocks.AMETHYST_BLOCK.getDefaultState(),
+                    Blocks.RESPAWN_ANCHOR.getDefaultState(), Blocks.CRACKED_DEEPSLATE_BRICKS.getDefaultState(),
+                    Blocks.PURPUR_STAIRS.getDefaultState(), Blocks.SOUL_LANTERN.getDefaultState(), false);
+            return new Palette(
+                    Blocks.STONE_BRICKS.getDefaultState(), Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
+                    Blocks.CUT_COPPER.getDefaultState(), Blocks.LAPIS_BLOCK.getDefaultState(),
+                    Blocks.PRISMARINE_BRICKS.getDefaultState(), Blocks.LIGHT_BLUE_CONCRETE.getDefaultState(),
+                    Blocks.LAPIS_BLOCK.getDefaultState(), Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
+                    Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.LANTERN.getDefaultState(), false);
         }
     }
 }
