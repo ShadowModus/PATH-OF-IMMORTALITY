@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "pathofimmortality:spirit_stone" },
+    { "item": "minecraft:golden_carrot" },
+    { "item": "minecraft:nether_wart" }
+  ],
+  "result": {
+    "item": "pathofimmortality:qi_pill",
+    "count": 1
+  }
+}

@@ -8,7 +8,6 @@ import net.minecraft.particles.ParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvents;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
@@ -23,7 +22,8 @@ import ru.pathofimmortality.network.CultivationNetwork;
 
 @Mod.EventBusSubscriber(modid = PathOfImmortality.MOD_ID)
 public class CultivationEvents {
-    private static final ResourceLocation KEY = new ResourceLocation(PathOfImmortality.MOD_ID, "cultivator_data");
+    private static final ResourceLocation KEY =
+            new ResourceLocation(PathOfImmortality.MOD_ID, "cultivator_data");
 
     @SubscribeEvent
     public static void attach(AttachCapabilitiesEvent<PlayerEntity> event) {
@@ -49,65 +49,95 @@ public class CultivationEvents {
         if (!(event.player instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity player = (ServerPlayerEntity) event.player;
         player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> {
+            data.tickDodgeCooldown();
             boolean changed = false;
+
             if (data.isMeditating() && player.ticksExisted % 20 == 0) {
                 net.minecraft.util.math.vector.Vector3d motion = player.getMotion();
                 boolean still = player.isAlive() && !player.isSprinting() && player.isOnGround()
                         && motion.x * motion.x + motion.z * motion.z < 0.0025D;
-                if (still) data.addQi(data.getMeditationGain());
-                else data.setMeditating(false);
-                changed = true;
-            }
-            if (data.isTribulationActive()) {
-                data.advanceTribulationTick();
-                if (data.getTribulationTicks() % 5 == 0) changed = true;
-                int tick = data.getTribulationTicks();
-                if (tick == 40 || tick == 100 || tick == 160) {
-                    int strike = data.getTribulationStrikes();
-                    double angle = (player.getUniqueID().getLeastSignificantBits() + strike * 2.399963229728653D) % (Math.PI * 2.0D);
-                    double radius = 3.0D + (strike % 2) * 1.5D;
-                    double sx = data.getTribulationX() + Math.cos(angle) * radius;
-                    double sz = data.getTribulationZ() + Math.sin(angle) * radius;
-                    ServerWorld world = (ServerWorld) player.world;
-                    world.spawnParticle(ParticleTypes.CRIT, sx, data.getTribulationY() + 0.2D, sz, 30, 0.7D, 0.3D, 0.7D, 0.08D);
-                    world.playSound(null, player.getPosition(), SoundEvents.BLOCK_BEACON_AMBIENT, SoundCategory.PLAYERS, 0.8F, 0.65F);
-                    if (player.getDistanceSq(sx, data.getTribulationY(), sz) < 9.0D) {
-                        LightningBoltEntity bolt = new LightningBoltEntity(EntityType.LIGHTNING_BOLT, world);
-                        bolt.setPosition(sx, data.getTribulationY(), sz);
-                        world.addEntity(bolt);
-                        data.recordTribulationStrike();
-                        data.failTribulation();
-                        player.sendStatusMessage(new StringTextComponent("§cНебесная кара провалилась! Меридианы повреждены, Ци утрачена."), true);
-                        changed = true;
-                    } else {
-                        data.recordTribulationStrike();
-                        changed = true;
-                    }
-                }
-                if (data.isTribulationActive() && data.getTribulationTicks() >= 200) {
-                    data.endTribulation();
-                    boolean success = data.breakthrough();
-                    if (success) player.sendStatusMessage(new StringTextComponent("§6Небесная кара пройдена! Ваше царство возросло."), true);
+                if (still) {
+                    int before = data.getQi();
+                    data.addQi(data.getMeditationGain());
+                    changed = data.getQi() != before;
+                } else {
+                    data.setMeditating(false);
+                    player.sendStatusMessage(new StringTextComponent("§7Медитация прервана движением."), true);
                     changed = true;
                 }
             }
+
+            if (data.isTribulationActive()) {
+                data.advanceTribulationTick();
+                int tick = data.getTribulationTicks();
+                int strikeIndex = tick == 40 ? 0 : tick == 100 ? 1 : tick == 160 ? 2 : -1;
+                int warningIndex = tick == 32 ? 0 : tick == 92 ? 1 : tick == 152 ? 2 : -1;
+
+                if (warningIndex >= 0 || strikeIndex >= 0) {
+                    int index = warningIndex >= 0 ? warningIndex : strikeIndex;
+                    double angle = (player.getUniqueID().getLeastSignificantBits()
+                            + index * 2.399963229728653D) % (Math.PI * 2.0D);
+                    double radius = 3.0D + (index % 2) * 1.5D;
+                    double sx = data.getTribulationX() + Math.cos(angle) * radius;
+                    double sz = data.getTribulationZ() + Math.sin(angle) * radius;
+                    ServerWorld world = (ServerWorld) player.world;
+
+                    if (warningIndex >= 0) {
+                        world.spawnParticle(ParticleTypes.CRIT, sx, data.getTribulationY() + 0.2D,
+                                sz, 22, 0.35D, 0.45D, 0.35D, 0.02D);
+                        world.playSound(null, player.getPosition(), SoundEvents.BLOCK_BEACON_AMBIENT,
+                                SoundCategory.PLAYERS, 0.7F, 0.8F);
+                        player.sendStatusMessage(new StringTextComponent(
+                                "§bМетка молнии! Посмотрите на неё и нажмите Left Alt для уворота назад."), true);
+                    } else {
+                        LightningBoltEntity bolt = new LightningBoltEntity(EntityType.LIGHTNING_BOLT, world);
+                        bolt.setPosition(sx, data.getTribulationY(), sz);
+                        world.addEntity(bolt);
+                        if (player.getDistanceSq(sx, data.getTribulationY(), sz) < 16.0D) {
+                            data.failTribulation();
+                            player.sendStatusMessage(new StringTextComponent(
+                                    "§cНебесная кара провалена! Потеряна Ци, меридианы повреждены."), true);
+                        } else {
+                            data.recordTribulationStrike();
+                            player.sendStatusMessage(new StringTextComponent(
+                                    "§aУдар молнии уклонён! (" + data.getTribulationStrikes() + "/3)"), true);
+                        }
+                    }
+                    changed = true;
+                }
+
+                if (data.isTribulationActive() && data.getTribulationTicks() >= 200) {
+                    if (data.getTribulationStrikes() >= 3) {
+                        data.endTribulation();
+                        boolean success = data.breakthrough();
+                        player.sendStatusMessage(new StringTextComponent(success
+                                ? "§6Три удара уклонены! Небесная кара пройдена, ваше царство возросло."
+                                : "§cПрорыв не состоялся: не удалось закрепить новое царство."), true);
+                    } else {
+                        data.failTribulation();
+                        player.sendStatusMessage(new StringTextComponent(
+                                "§cИспытание не завершено. Не удалось уклониться от всех ударов."), true);
+                    }
+                    changed = true;
+                }
+            }
+
             if (changed) CultivationNetwork.sync(player, data);
         });
     }
 
     @SubscribeEvent
     public static void onPlayerHurt(LivingHurtEvent event) {
-        if (event.getEntityLiving() instanceof PlayerEntity) {
+        if (event.getEntityLiving() instanceof PlayerEntity && !event.getEntityLiving().world.isRemote) {
             PlayerEntity player = (PlayerEntity) event.getEntityLiving();
-            if (!player.world.isRemote) {
-                player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> data.setMeditating(false));
-            }
+            player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> data.setMeditating(false));
         }
     }
 
     @SubscribeEvent
     public static void clone(PlayerEvent.Clone event) {
         event.getOriginal().getCapability(CultivatorProvider.CAPABILITY).ifPresent(oldData ->
-                event.getPlayer().getCapability(CultivatorProvider.CAPABILITY).ifPresent(newData -> newData.copyFrom(oldData)));
+                event.getPlayer().getCapability(CultivatorProvider.CAPABILITY)
+                        .ifPresent(newData -> newData.copyFrom(oldData)));
     }
 }

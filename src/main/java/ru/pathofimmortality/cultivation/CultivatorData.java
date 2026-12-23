@@ -16,8 +16,10 @@ public class CultivatorData {
     private boolean meditating = false;
     private boolean tribulationActive = false;
     private int tribulationTicks = 0;
+    /** Количество успешно пережитых ударов небесной кары. */
     private int tribulationStrikes = 0;
     private double tribulationX = 0, tribulationY = 0, tribulationZ = 0;
+    private int dodgeCooldown = 0;
 
     public CultivationRealm getRealm() { return realm; }
     public int getStage() { return stage; }
@@ -32,16 +34,41 @@ public class CultivatorData {
     public boolean isTribulationActive() { return tribulationActive; }
     public int getTribulationTicks() { return tribulationTicks; }
     public int getTribulationStrikes() { return tribulationStrikes; }
-    public int getRequiredQi() { return Math.max(10, realm.getBreakthroughQi() * (stage == 9 ? 10 : stage + 1) / 10); }
-    public boolean canBreakthrough() { return !tribulationActive && qi >= getRequiredQi() && (realm.hasNext() || stage < 9); }
+    public int getDodgeCooldown() { return dodgeCooldown; }
+
+    public int getRequiredQi() {
+        return Math.max(10, realm.getBreakthroughQi() * (stage == 9 ? 10 : stage + 1) / 10);
+    }
+
+    public boolean canBreakthrough() {
+        return !tribulationActive && qi >= getRequiredQi() && (realm.hasNext() || stage < 9);
+    }
+
     public void beginTribulation(double x, double y, double z) {
         if (!canBreakthrough()) return;
-        meditating = false; tribulationActive = true; tribulationTicks = 0; tribulationStrikes = 0;
-        tribulationX = x; tribulationY = y; tribulationZ = z;
+        meditating = false;
+        tribulationActive = true;
+        tribulationTicks = 0;
+        tribulationStrikes = 0;
+        tribulationX = x;
+        tribulationY = y;
+        tribulationZ = z;
     }
-    public void advanceTribulationTick() { if (tribulationActive) tribulationTicks++; }
-    public void recordTribulationStrike() { if (tribulationActive) tribulationStrikes++; }
-    public void endTribulation() { tribulationActive = false; tribulationTicks = 0; tribulationStrikes = 0; }
+
+    public void advanceTribulationTick() {
+        if (tribulationActive) tribulationTicks++;
+    }
+
+    public void recordTribulationStrike() {
+        if (tribulationActive && tribulationStrikes < 3) tribulationStrikes++;
+    }
+
+    public void endTribulation() {
+        tribulationActive = false;
+        tribulationTicks = 0;
+        tribulationStrikes = 0;
+    }
+
     public void failTribulation() {
         if (!tribulationActive) return;
         spendQi(Math.max(1, qi / 3));
@@ -49,14 +76,42 @@ public class CultivatorData {
         for (int i = 0; i < damage; i++) damageMeridian();
         endTribulation();
     }
+
     public double getTribulationX() { return tribulationX; }
     public double getTribulationY() { return tribulationY; }
     public double getTribulationZ() { return tribulationZ; }
-    public int getMeditationGain() { int base = spiritualRoot.contains("Небесный") ? 5 : spiritualRoot.contains("Высший") ? 3 : spiritualRoot.contains("Средний") ? 2 : 1; return Math.max(1, base - Math.min(3, damagedMeridians / 3)); }
+
+    public int getMeditationGain() {
+        int base = spiritualRoot.contains("Небесный") ? 5
+                : spiritualRoot.contains("Высший") ? 3
+                : spiritualRoot.contains("Средний") ? 2 : 1;
+        return Math.max(1, base - Math.min(3, damagedMeridians / 3));
+    }
+
     public void setMeditating(boolean value) { meditating = value; }
-    public void addQi(int amount) { if (amount > 0) qi = Math.min(maxQi, qi + amount); }
-    public void spendQi(int amount) { if (amount > 0) qi = Math.max(0, qi - amount); }
-    public void setSpiritualRoot(String value) { if (value != null && !value.trim().isEmpty()) spiritualRoot = value; }
+
+    public boolean tryStartDodge() {
+        if (dodgeCooldown > 0) return false;
+        dodgeCooldown = 20;
+        return true;
+    }
+
+    public void tickDodgeCooldown() {
+        if (dodgeCooldown > 0) dodgeCooldown--;
+    }
+
+    public void addQi(int amount) {
+        if (amount > 0) qi = Math.min(maxQi, qi + amount);
+    }
+
+    public void spendQi(int amount) {
+        if (amount > 0) qi = Math.max(0, qi - amount);
+    }
+
+    public void setSpiritualRoot(String value) {
+        if (value != null && !value.trim().isEmpty()) spiritualRoot = value;
+    }
+
     public void initializeRoot(java.util.UUID playerId) {
         if (!"Обычный духовный корень".equals(spiritualRoot)) return;
         int roll = Math.floorMod(playerId.hashCode(), 100);
@@ -67,12 +122,12 @@ public class CultivatorData {
         else if (roll < 45) spiritualRoot = "Средний духовный корень";
         else spiritualRoot = "Обычный духовный корень";
     }
+
     public void setDamagedMeridians(int value) {
         damagedMeridians = Math.max(0, Math.min(12, value));
         openMeridians = Math.max(0, Math.min(openMeridians, 12 - damagedMeridians));
     }
 
-    /** Восстанавливает один повреждённый меридиан. */
     public boolean repairMeridian() {
         if (damagedMeridians <= 0) return false;
         damagedMeridians--;
@@ -80,7 +135,6 @@ public class CultivatorData {
         return true;
     }
 
-    /** Урон меридианам — серверная механика последствий неудачных испытаний. */
     public void damageMeridian() {
         if (openMeridians <= 0 || damagedMeridians >= 12) return;
         openMeridians--;
@@ -109,33 +163,69 @@ public class CultivatorData {
 
     public CompoundNBT serializeNBT() {
         CompoundNBT tag = new CompoundNBT();
-        tag.putString("Realm", realm.name()); tag.putInt("Stage", stage);
-        tag.putInt("Qi", qi); tag.putInt("MaxQi", maxQi); tag.putInt("LifetimeDays", lifetimeDays);
-        tag.putInt("OpenMeridians", openMeridians); tag.putInt("DamagedMeridians", damagedMeridians);
-        tag.putString("SpiritualRoot", spiritualRoot); tag.putString("RootElement", rootElement); tag.putBoolean("Meditating", meditating);
-        tag.putBoolean("TribulationActive", tribulationActive); tag.putInt("TribulationTicks", tribulationTicks); tag.putInt("TribulationStrikes", tribulationStrikes);
-        tag.putDouble("TribulationX", tribulationX); tag.putDouble("TribulationY", tribulationY); tag.putDouble("TribulationZ", tribulationZ);
+        tag.putString("Realm", realm.name());
+        tag.putInt("Stage", stage);
+        tag.putInt("Qi", qi);
+        tag.putInt("MaxQi", maxQi);
+        tag.putInt("LifetimeDays", lifetimeDays);
+        tag.putInt("OpenMeridians", openMeridians);
+        tag.putInt("DamagedMeridians", damagedMeridians);
+        tag.putString("SpiritualRoot", spiritualRoot);
+        tag.putString("RootElement", rootElement);
+        tag.putBoolean("Meditating", meditating);
+        tag.putBoolean("TribulationActive", tribulationActive);
+        tag.putInt("TribulationTicks", tribulationTicks);
+        tag.putInt("TribulationStrikes", tribulationStrikes);
+        tag.putDouble("TribulationX", tribulationX);
+        tag.putDouble("TribulationY", tribulationY);
+        tag.putDouble("TribulationZ", tribulationZ);
+        tag.putInt("DodgeCooldown", dodgeCooldown);
         return tag;
     }
 
     public void deserializeNBT(CompoundNBT tag) {
-        try { realm = CultivationRealm.valueOf(tag.getString("Realm")); } catch (IllegalArgumentException ignored) { realm = CultivationRealm.MORTAL; }
+        try {
+            realm = CultivationRealm.valueOf(tag.getString("Realm"));
+        } catch (IllegalArgumentException ignored) {
+            realm = CultivationRealm.MORTAL;
+        }
         stage = Math.max(1, Math.min(9, tag.getInt("Stage")));
-        maxQi = Math.max(100, tag.getInt("MaxQi")); qi = Math.max(0, Math.min(maxQi, tag.getInt("Qi")));
+        maxQi = Math.max(100, tag.getInt("MaxQi"));
+        qi = Math.max(0, Math.min(maxQi, tag.getInt("Qi")));
         lifetimeDays = Math.max(1, tag.contains("LifetimeDays") ? tag.getInt("LifetimeDays") : 36500);
         damagedMeridians = Math.max(0, Math.min(12, tag.getInt("DamagedMeridians")));
-        openMeridians = Math.max(0, Math.min(12 - damagedMeridians, tag.contains("OpenMeridians") ? tag.getInt("OpenMeridians") : 1));
-        spiritualRoot = tag.contains("SpiritualRoot") ? tag.getString("SpiritualRoot") : "Обычный духовный корень";
+        openMeridians = Math.max(0, Math.min(12 - damagedMeridians,
+                tag.contains("OpenMeridians") ? tag.getInt("OpenMeridians") : 1));
+        spiritualRoot = tag.contains("SpiritualRoot")
+                ? tag.getString("SpiritualRoot") : "Обычный духовный корень";
         rootElement = tag.contains("RootElement") ? tag.getString("RootElement") : "Дерево";
         meditating = tag.getBoolean("Meditating");
-        tribulationActive = tag.getBoolean("TribulationActive"); tribulationTicks = Math.max(0, tag.getInt("TribulationTicks"));
+        tribulationActive = tag.getBoolean("TribulationActive");
+        tribulationTicks = Math.max(0, tag.getInt("TribulationTicks"));
         tribulationStrikes = Math.max(0, Math.min(3, tag.getInt("TribulationStrikes")));
-        tribulationX = tag.getDouble("TribulationX"); tribulationY = tag.getDouble("TribulationY"); tribulationZ = tag.getDouble("TribulationZ");
+        tribulationX = tag.getDouble("TribulationX");
+        tribulationY = tag.getDouble("TribulationY");
+        tribulationZ = tag.getDouble("TribulationZ");
+        dodgeCooldown = Math.max(0, tag.getInt("DodgeCooldown"));
     }
 
     public void copyFrom(CultivatorData other) {
-        realm = other.realm; stage = other.stage; qi = other.qi; maxQi = other.maxQi;
-        lifetimeDays = other.lifetimeDays; openMeridians = other.openMeridians;
-        damagedMeridians = other.damagedMeridians; spiritualRoot = other.spiritualRoot; rootElement = other.rootElement; meditating = other.meditating; tribulationActive = other.tribulationActive; tribulationTicks = other.tribulationTicks; tribulationStrikes = other.tribulationStrikes; tribulationX = other.tribulationX; tribulationY = other.tribulationY; tribulationZ = other.tribulationZ;
+        realm = other.realm;
+        stage = other.stage;
+        qi = other.qi;
+        maxQi = other.maxQi;
+        lifetimeDays = other.lifetimeDays;
+        openMeridians = other.openMeridians;
+        damagedMeridians = other.damagedMeridians;
+        spiritualRoot = other.spiritualRoot;
+        rootElement = other.rootElement;
+        meditating = other.meditating;
+        tribulationActive = other.tribulationActive;
+        tribulationTicks = other.tribulationTicks;
+        tribulationStrikes = other.tribulationStrikes;
+        tribulationX = other.tribulationX;
+        tribulationY = other.tribulationY;
+        tribulationZ = other.tribulationZ;
+        dodgeCooldown = other.dodgeCooldown;
     }
 }
