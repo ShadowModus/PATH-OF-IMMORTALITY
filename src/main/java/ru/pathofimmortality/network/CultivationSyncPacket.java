@@ -7,14 +7,15 @@ import net.minecraftforge.fml.DistExecutor;
 import java.util.function.Supplier;
 
 public class CultivationSyncPacket {
-    public final String realm, root;
+    public final String realm, root, pathAffinity, primaryPath, secondaryPath;
     public final int stage, qi, maxQi, lifetimeDays, maxLifetimeDays, lifetimeTickProgress, openMeridians, damagedMeridians;
     public final boolean meditating, tribulationActive;
-    public final int tribulationTicks, tribulationStrikes;
+    public final int tribulationTicks, tribulationStrikes, pathMastery, daoInsight;
 
     public CultivationSyncPacket(String realm, int stage, int qi, int maxQi, int lifetimeDays,
             int maxLifetimeDays, int lifetimeTickProgress, String root, int open, int damaged,
-            boolean meditating, boolean tribulationActive, int tribulationTicks, int tribulationStrikes) {
+            boolean meditating, boolean tribulationActive, int tribulationTicks, int tribulationStrikes,
+            String pathAffinity, String primaryPath, String secondaryPath, int pathMastery, int daoInsight) {
         this.realm = realm;
         this.stage = stage;
         this.qi = qi;
@@ -29,6 +30,11 @@ public class CultivationSyncPacket {
         this.tribulationActive = tribulationActive;
         this.tribulationTicks = tribulationTicks;
         this.tribulationStrikes = tribulationStrikes;
+        this.pathAffinity = pathAffinity;
+        this.primaryPath = primaryPath;
+        this.secondaryPath = secondaryPath;
+        this.pathMastery = pathMastery;
+        this.daoInsight = daoInsight;
     }
 
     public static void encode(CultivationSyncPacket p, PacketBuffer b) {
@@ -46,12 +52,18 @@ public class CultivationSyncPacket {
         b.writeBoolean(p.tribulationActive);
         b.writeInt(p.tribulationTicks);
         b.writeInt(p.tribulationStrikes);
+        b.writeString(p.pathAffinity);
+        b.writeString(p.primaryPath);
+        b.writeString(p.secondaryPath);
+        b.writeInt(p.pathMastery);
+        b.writeInt(p.daoInsight);
     }
 
     public static CultivationSyncPacket decode(PacketBuffer b) {
         return new CultivationSyncPacket(b.readString(128), b.readInt(), b.readInt(), b.readInt(),
                 b.readInt(), b.readInt(), b.readInt(), b.readString(128), b.readInt(), b.readInt(),
-                b.readBoolean(), b.readBoolean(), b.readInt(), b.readInt());
+                b.readBoolean(), b.readBoolean(), b.readInt(), b.readInt(),
+                b.readString(64), b.readString(64), b.readString(64), b.readInt(), b.readInt());
     }
 
     public static void handle(CultivationSyncPacket p, Supplier<NetworkEvent.Context> ctx) {
