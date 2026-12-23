@@ -29,7 +29,7 @@ public final class ClientSetup {
     @Mod.EventBusSubscriber(modid = PathOfImmortality.MOD_ID, value = Dist.CLIENT)
     public static final class InputHandler {
         @SubscribeEvent public static void onKey(InputEvent.KeyInputEvent event) {
-            if (OPEN_CULTIVATION.matches(event.getKey(), event.getScanCode()) && event.getAction() == GLFW.GLFW_PRESS)
+            if (OPEN_CULTIVATION.isPressed() && event.getAction() == GLFW.GLFW_PRESS)
                 Minecraft.getInstance().displayGuiScreen(new CultivationScreen());
         }
     }
