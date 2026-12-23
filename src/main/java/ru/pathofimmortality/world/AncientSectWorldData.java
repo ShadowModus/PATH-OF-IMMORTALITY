@@ -37,7 +37,7 @@ public class AncientSectWorldData extends WorldSavedData {
                 "Безымянный Предок", "Неизвестно", "Спящая", "Эпоха Первого Разлома",
                 "Орден охранял разлом между измерениями. Его последние представители ушли в долгий сон, ожидая возвращения угрозы.",
                 "Ключ Первого Разлома", "Шаг Сквозь Пустоту", "Подземное святилище", spawn, random));
-        data.setDirty();
+        data.markDirty();
         return data;
     }
 
@@ -56,11 +56,11 @@ public class AncientSectWorldData extends WorldSavedData {
 
     public void markDiscovered(String id) {
         AncientSectRecord sect = getSect(id);
-        if (sect != null && !sect.discovered) { sect.discovered = true; setDirty(); }
+        if (sect != null && !sect.discovered) { sect.discovered = true; markDirty(); }
     }
 
     @Override
-    public CompoundNBT save(CompoundNBT tag) {
+    public CompoundNBT write(CompoundNBT tag) {
         tag.putInt("DataVersion", DATA_VERSION);
         ListNBT list = new ListNBT();
         for (AncientSectRecord sect : sects) list.add(sect.save());
@@ -69,7 +69,7 @@ public class AncientSectWorldData extends WorldSavedData {
     }
 
     @Override
-    public void load(CompoundNBT tag) {
+    public void read(CompoundNBT tag) {
         sects.clear();
         ListNBT list = tag.getList("AncientSects", 10);
         for (int i = 0; i < list.size(); i++) sects.add(AncientSectRecord.load(list.getCompound(i)));
