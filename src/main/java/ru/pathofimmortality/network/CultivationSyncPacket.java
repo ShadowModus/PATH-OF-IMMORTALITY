@@ -1,0 +1,25 @@
+package ru.pathofimmortality.network;
+
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fml.network.NetworkEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import java.util.function.Supplier;
+
+public class CultivationSyncPacket {
+    public final String realm, root;
+    public final int stage, qi, maxQi, lifetimeDays, openMeridians, damagedMeridians;
+    public final boolean meditating, tribulationActive;
+    public final int tribulationTicks, tribulationStrikes;
+    public CultivationSyncPacket(String realm, int stage, int qi, int maxQi, int lifetimeDays, String root, int open, int damaged, boolean meditating, boolean tribulationActive, int tribulationTicks, int tribulationStrikes) {
+        this.realm=realm; this.stage=stage; this.qi=qi; this.maxQi=maxQi; this.lifetimeDays=lifetimeDays; this.root=root; this.openMeridians=open; this.damagedMeridians=damaged; this.meditating=meditating; this.tribulationActive=tribulationActive; this.tribulationTicks=tribulationTicks; this.tribulationStrikes=tribulationStrikes;
+    }
+    public static void encode(CultivationSyncPacket p, PacketBuffer b) { b.writeUtf(p.realm); b.writeInt(p.stage); b.writeInt(p.qi); b.writeInt(p.maxQi); b.writeInt(p.lifetimeDays); b.writeUtf(p.root); b.writeInt(p.openMeridians); b.writeInt(p.damagedMeridians); b.writeBoolean(p.meditating); b.writeBoolean(p.tribulationActive); b.writeInt(p.tribulationTicks); b.writeInt(p.tribulationStrikes); }
+    public static CultivationSyncPacket decode(PacketBuffer b) { return new CultivationSyncPacket(b.readUtf(128),b.readInt(),b.readInt(),b.readInt(),b.readInt(),b.readUtf(128),b.readInt(),b.readInt(),b.readBoolean(),b.readBoolean(),b.readInt(),b.readInt()); }
+    public static void handle(CultivationSyncPacket p, Supplier<NetworkEvent.Context> ctx) {
+        NetworkEvent.Context context = ctx.get();
+        context.enqueueWork(() -> DistExecutor.safeRunWhenOn(Dist.CLIENT,
+                () -> () -> ru.pathofimmortality.client.screen.CultivationScreen.updateData(p)));
+        context.setPacketHandled(true);
+    }
+}

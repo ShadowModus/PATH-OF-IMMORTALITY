@@ -1,0 +1,132 @@
+package ru.pathofimmortality.world;
+
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.storage.WorldSavedData;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+/** Глобальная история древних сект. Хранится в данных главного мира. */
+public class AncientSectWorldData extends WorldSavedData {
+    public static final String DATA_NAME = "pathofimmortality_ancient_sects";
+    private static final int DATA_VERSION = 1;
+    private final List<AncientSectRecord> sects = new ArrayList<>();
+
+    public AncientSectWorldData() { super(DATA_NAME); }
+
+    public static AncientSectWorldData createForWorld(long seed, BlockPos spawn) {
+        AncientSectWorldData data = new AncientSectWorldData();
+        Random random = new Random(seed ^ 0x504F494D4D4F5254L);
+        addDefault(data, new AncientSectRecord("azure_sword", "Секта Лазурного Меча",
+                "Ли Цзяньсю", "Император бессмертных", "Павшая", "Эпоха Небесного Раскола",
+                "Секта пала во время войны за Небесный Источник. Её последний глава запечатал главный зал, чтобы враги не завладели наследием.",
+                "Наследие Лазурного Меча", "Техника Тысячи Лезвий", "Архив боевых манускриптов", spawn, random));
+        addDefault(data, new AncientSectRecord("jade_lotus", "Дворец Нефритового Лотоса",
+                "Шэнь Юэ", "Король бессмертных", "Скрытая", "Эпоха Тихого Цветения",
+                "Дворец исчез из мира смертных после того, как его мастера открыли путь в скрытое измерение.",
+                "Печать Нефритового Лотоса", "Искусство Живого Лотоса", "Сад духовных пилюль", spawn, random));
+        addDefault(data, new AncientSectRecord("heaven_thunder", "Храм Небесного Грома",
+                "Громовой Истинный", "Золотой бессмертный", "Запечатанная", "Эпоха Девяти Небесных Кар",
+                "Храм пытался подчинить небесные молнии. После катастрофы его врата оказались запечатаны громовой печатью.",
+                "Сердце Громового Неба", "Закалка Тела Небесной Молнией", "Испытательный алтарь", spawn, random));
+        addDefault(data, new AncientSectRecord("void_keepers", "Орден Хранителей Пустоты",
+                "Безымянный Предок", "Неизвестно", "Спящая", "Эпоха Первого Разлома",
+                "Орден охранял разлом между измерениями. Его последние представители ушли в долгий сон, ожидая возвращения угрозы.",
+                "Ключ Первого Разлома", "Шаг Сквозь Пустоту", "Подземное святилище", spawn, random));
+        data.setDirty();
+        return data;
+    }
+
+    private static void addDefault(AncientSectWorldData data, AncientSectRecord record) {
+        data.sects.add(record);
+    }
+
+    public List<AncientSectRecord> getSects() {
+        return Collections.unmodifiableList(sects);
+    }
+
+    public AncientSectRecord getSect(String id) {
+        for (AncientSectRecord sect : sects) if (sect.id.equals(id)) return sect;
+        return null;
+    }
+
+    public void markDiscovered(String id) {
+        AncientSectRecord sect = getSect(id);
+        if (sect != null && !sect.discovered) { sect.discovered = true; setDirty(); }
+    }
+
+    @Override
+    public CompoundNBT save(CompoundNBT tag) {
+        tag.putInt("DataVersion", DATA_VERSION);
+        ListNBT list = new ListNBT();
+        for (AncientSectRecord sect : sects) list.add(sect.save());
+        tag.put("AncientSects", list);
+        return tag;
+    }
+
+    @Override
+    public void load(CompoundNBT tag) {
+        sects.clear();
+        ListNBT list = tag.getList("AncientSects", 10);
+        for (int i = 0; i < list.size(); i++) sects.add(AncientSectRecord.load(list.getCompound(i)));
+    }
+
+    /** Одна историческая организация и её наследие. */
+    public static class AncientSectRecord {
+        public final String id, name, founder, founderRealm, status, era, history;
+        public final String legacyName, lostTechnique, landmark;
+        public final int x, y, z;
+        private boolean discovered;
+        private boolean generated;
+
+        public AncientSectRecord(String id, String name, String founder, String founderRealm,
+                                 String status, String era, String history, String legacyName,
+                                 String lostTechnique, String landmark, BlockPos spawn, Random random) {
+            this(id, name, founder, founderRealm, status, era, history, legacyName, lostTechnique,
+                    landmark, alignToChunkCenter(spawn.getX() + offset(random)), spawn.getY(), alignToChunkCenter(spawn.getZ() + offset(random)), false, false);
+        }
+
+        private static int alignToChunkCenter(int coordinate) { return Math.floorDiv(coordinate, 16) * 16 + 8; }
+
+        private static int offset(Random random) {
+            int value = 1200 + random.nextInt(4801);
+            return random.nextBoolean() ? value : -value;
+        }
+
+        private AncientSectRecord(String id, String name, String founder, String founderRealm,
+                                  String status, String era, String history, String legacyName,
+                                  String lostTechnique, String landmark, int x, int y, int z, boolean discovered, boolean generated) {
+            this.id=id; this.name=name; this.founder=founder; this.founderRealm=founderRealm;
+            this.status=status; this.era=era; this.history=history; this.legacyName=legacyName;
+            this.lostTechnique=lostTechnique; this.landmark=landmark;
+            this.x=x; this.y=y; this.z=z; this.discovered=discovered; this.generated=generated;
+        }
+
+        public boolean isDiscovered() { return discovered; }
+        public boolean isGenerated() { return generated; }
+        public void markGenerated() { generated = true; }
+        public BlockPos getPosition() { return new BlockPos(x, y, z); }
+
+        private CompoundNBT save() {
+            CompoundNBT tag = new CompoundNBT();
+            tag.putString("Id", id); tag.putString("Name", name); tag.putString("Founder", founder);
+            tag.putString("FounderRealm", founderRealm); tag.putString("Status", status);
+            tag.putString("Era", era); tag.putString("History", history); tag.putString("LegacyName", legacyName);
+            tag.putString("LostTechnique", lostTechnique); tag.putString("Landmark", landmark);
+            tag.putInt("X", x); tag.putInt("Y", y); tag.putInt("Z", z); tag.putBoolean("Discovered", discovered); tag.putBoolean("Generated", generated);
+            return tag;
+        }
+
+        private static AncientSectRecord load(CompoundNBT tag) {
+            return new AncientSectRecord(tag.getString("Id"), tag.getString("Name"), tag.getString("Founder"),
+                    tag.getString("FounderRealm"), tag.getString("Status"), tag.getString("Era"),
+                    tag.getString("History"), tag.getString("LegacyName"), tag.getString("LostTechnique"),
+                    tag.getString("Landmark"), tag.getInt("X"), tag.getInt("Y"), tag.getInt("Z"),
+                    tag.getBoolean("Discovered"), tag.getBoolean("Generated"));
+        }
+    }
+}

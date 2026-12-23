@@ -1,0 +1,19 @@
+# Gradle
+.gradle/
+build/
+
+# Forge development runs
+/run/
+/logs/
+/crash-reports/
+
+# IDEs
+/.idea/
+/.classpath
+/.project
+/.settings/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

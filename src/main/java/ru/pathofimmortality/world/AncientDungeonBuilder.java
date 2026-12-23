@@ -1,0 +1,152 @@
+package ru.pathofimmortality.world;
+
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.ChestBlock;
+import ru.pathofimmortality.entity.AncientGuardianEntity;
+import ru.pathofimmortality.registry.ModEntities;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.tileentity.ChestTileEntity;
+import net.minecraft.util.Direction;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.world.server.ServerWorld;
+
+import java.util.Random;
+
+/** Подземное наследие: библиотека, переходный зал и запечатанное святилище. */
+public final class AncientDungeonBuilder {
+    private AncientDungeonBuilder() { }
+
+    public static void build(ServerWorld world, BlockPos surface, String sectId) {
+        // Камеры разделены минимум на 13 блоков, чтобы их объёмы не пересекались.
+        int libraryY = surface.getY() - 12;
+        int vaultY = libraryY - 13;
+        if (vaultY < 8) return;
+        Random random = new Random(world.getSeed() ^ ((long) sectId.hashCode() * 341873128712L));
+        BlockState brick = sectId.equals("heaven_thunder")
+                ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
+                : Blocks.STONE_BRICKS.defaultBlockState();
+        BlockState cracked = Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+
+        room(world, new BlockPos(surface.getX(), libraryY, surface.getZ()), brick, cracked);
+        room(world, new BlockPos(surface.getX(), vaultY, surface.getZ()), brick, cracked);
+        connectShaft(world, surface, libraryY, vaultY, brick);
+        buildLibrary(world, new BlockPos(surface.getX(), libraryY, surface.getZ()), sectId);
+        buildVault(world, new BlockPos(surface.getX(), vaultY, surface.getZ()), sectId, random, brick);
+    }
+
+    private static void room(ServerWorld world, BlockPos center, BlockState brick, BlockState cracked) {
+        // Камера 9x9x7, с достаточной высотой для крупного хранителя.
+        for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) {
+            for (int dy = -1; dy <= 5; dy++) {
+                BlockPos p = center.offset(dx, dy, dz);
+                boolean shell = dy == -1 || dy == 5 || Math.abs(dx) == 4 || Math.abs(dz) == 4;
+                if (shell) {
+                    BlockState state = (Math.abs(dx) == 4 || Math.abs(dz) == 4) && dy >= 0 && dy < 5
+                            && ((dx + dz + dy) & 3) == 0 ? cracked : brick;
+                    world.setBlock(p, state, 2);
+                } else {
+                    world.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+        // Тусклые источники света в углах.
+        for (int dx : new int[]{-3, 3}) for (int dz : new int[]{-3, 3})
+            world.setBlock(center.offset(dx, 2, dz), Blocks.SOUL_LANTERN.defaultBlockState(), 3);
+    }
+
+    private static void connectShaft(ServerWorld world, BlockPos surface, int libraryY, int vaultY, BlockState brick) {
+        int x = surface.getX() - 3;
+        int z = surface.getZ();
+        for (int y = vaultY + 1; y <= surface.getY() - 1; y++) {
+            world.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            world.setBlock(new BlockPos(x - 1, y, z), brick, 2);
+            world.setBlock(new BlockPos(x + 1, y, z), brick, 2);
+        }
+        // Лестничные площадки соединяют обе камеры с шахтой.
+        for (int y : new int[]{libraryY, vaultY}) {
+            for (int dz = -1; dz <= 1; dz++)
+                world.setBlock(new BlockPos(x + 1, y, z + dz), brick, 2);
+        }
+        // Простая вертикальная шахта пока служит проходом; лестницы размещены внутри.
+        for (int y = vaultY + 1; y < surface.getY() - 1; y++) {
+            BlockPos ladderPos = new BlockPos(x, y, z);
+            world.setBlock(ladderPos, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.block.LadderBlock.FACING, Direction.WEST), 3);
+        }
+    }
+
+    private static void buildLibrary(ServerWorld world, BlockPos center, String sectId) {
+        // Стеллажи по стенам и кафедра с архивной книгой.
+        for (int dx = -3; dx <= 3; dx += 2) {
+            world.setBlock(center.offset(dx, 0, -3), Blocks.BOOKSHELF.defaultBlockState(), 3);
+            world.setBlock(center.offset(dx, 0, 3), Blocks.BOOKSHELF.defaultBlockState(), 3);
+        }
+        world.setBlock(center.offset(0, 0, -2), Blocks.LECTERN.defaultBlockState(), 3);
+        world.setBlock(center, Blocks.ENCHANTING_TABLE.defaultBlockState(), 3);
+        world.setBlock(center.offset(0, 2, 0), Blocks.SOUL_LANTERN.defaultBlockState(), 3);
+
+        BlockPos archive = center.offset(2, 0, 2);
+        world.setBlock(archive, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH), 3);
+        if (world.getBlockEntity(archive) instanceof ChestTileEntity) {
+            ChestTileEntity chest = (ChestTileEntity) world.getBlockEntity(archive);
+            chest.setItem(0, new ItemStack(Items.ENCHANTED_BOOK));
+            chest.setItem(1, new ItemStack(Items.BOOK, 4));
+            chest.setItem(2, new ItemStack(Items.EXPERIENCE_BOTTLE, 3));
+            chest.setItem(3, new ItemStack(Items.AMETHYST_SHARD, 2));
+            chest.setChanged();
+        }
+    }
+
+    private static void buildVault(ServerWorld world, BlockPos center, String sectId, Random random, BlockState brick) {
+        // Камера награды закрыта решёткой; хранитель охраняет её центр.
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            if (Math.abs(dx) == 1 || Math.abs(dz) == 1)
+                world.setBlock(center.offset(dx, 0, dz), Blocks.IRON_BARS.defaultBlockState(), 3);
+        }
+        world.setBlock(center.offset(0, 0, -1), Blocks.AIR.defaultBlockState(), 3);
+        world.setBlock(center.offset(0, 0, 1), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        world.setBlock(center, Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), 3);
+        world.setBlock(center.above(), Blocks.LODESTONE.defaultBlockState(), 3);
+
+        BlockPos reward = center.offset(2, 0, 2);
+        world.setBlock(reward, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST), 3);
+        if (world.getBlockEntity(reward) instanceof ChestTileEntity) {
+            ChestTileEntity chest = (ChestTileEntity) world.getBlockEntity(reward);
+            chest.setItem(0, new ItemStack(Items.DIAMOND, 2 + random.nextInt(3)));
+            chest.setItem(1, new ItemStack(Items.GOLDEN_APPLE));
+            chest.setItem(2, new ItemStack(Items.ENCHANTED_BOOK));
+            chest.setItem(3, new ItemStack(Items.NETHER_STAR));
+            chest.setChanged();
+        }
+
+        // Уникальный босс с собственной геометрией, текстурой и боевыми умениями.
+        AncientGuardianEntity guardian = ModEntities.ANCIENT_GUARDIAN.get().create(world);
+        if (guardian != null) {
+            // Пол занимает y=0, алтарь — y=1; моб появляется над ним в свободном объёме.
+            guardian.moveTo(center.getX() + 0.5D, center.getY() + 2.0D, center.getZ() + 0.5D, 0.0F, 0.0F);
+            guardian.setGuardianVariant(guardianVariant(sectId));
+            guardian.setCustomName(new StringTextComponent(guardianName(sectId)));
+            guardian.setCustomNameVisible(true);
+            guardian.setPersistenceRequired();
+            guardian.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            world.addFreshEntity(guardian);
+        }
+    }
+
+
+    private static int guardianVariant(String id) {
+        if ("jade_lotus".equals(id)) return AncientGuardianEntity.JADE;
+        if ("heaven_thunder".equals(id)) return AncientGuardianEntity.THUNDER;
+        if ("void_keepers".equals(id)) return AncientGuardianEntity.VOID;
+        return AncientGuardianEntity.SWORD;
+    }
+
+    private static String guardianName(String id) {
+        if ("jade_lotus".equals(id)) return "Страж Нефритового Лотоса";
+        if ("heaven_thunder".equals(id)) return "Громовой хранитель";
+        if ("void_keepers".equals(id)) return "Страж Пустоты";
+        return "Древний мечник";
+    }
+}
