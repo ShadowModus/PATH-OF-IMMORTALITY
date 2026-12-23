@@ -49,7 +49,22 @@ jobs:
         with:
           gradle-version: '7.3.3'
 
+      - name: Compile and run tests
+        run: gradle --no-daemon clean build
+
+      - name: Upload build outputs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: path-of-immortality-build
+          path: |
+            build/libs/*.jar
+            build/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Commit imported sources
+        if: success()
         shell: bash
         run: |
           set -euo pipefail
@@ -62,6 +77,3 @@ jobs:
           else
             echo "No source changes to commit."
           fi
-
-      - name: Compile and run tests
-        run: gradle --no-daemon clean build
