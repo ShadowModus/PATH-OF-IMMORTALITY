@@ -15,12 +15,13 @@ import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.fml.network.NetworkEvent;
 import ru.pathofimmortality.cultivation.CultivatorProvider;
+import ru.pathofimmortality.cultivation.CultivationPath;
 
 import java.util.function.Supplier;
 
 public class CultivationActionPacket {
     public static final int TOGGLE_MEDITATION = 0, BREAKTHROUGH = 1, DODGE = 2,
-            CLOUD_STEP = 3, SPIRITUAL_PALM = 4, QI_SHIELD = 5;
+            CLOUD_STEP = 3, SPIRITUAL_PALM = 4, QI_SHIELD = 5, CHOOSE_PATH_BASE = 100;
     private final int action;
 
     public CultivationActionPacket(int action) { this.action = action; }
@@ -33,7 +34,14 @@ public class CultivationActionPacket {
             ServerPlayerEntity player = c.getSender();
             if (player == null) return;
             player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> {
-                if (p.action == TOGGLE_MEDITATION) {
+                if (p.action >= CHOOSE_PATH_BASE && p.action < CHOOSE_PATH_BASE + 8) {
+                    CultivationPath path = CultivationPath.selectable(p.action - CHOOSE_PATH_BASE);
+                    if (path != null && data.choosePrimaryPath(path.getId())) {
+                        player.sendStatusMessage(new StringTextComponent("§6Вы избрали " + path.getDisplayName() + ". Ваш путь начинается."), false);
+                    } else {
+                        player.sendStatusMessage(new StringTextComponent("§cОсновной путь уже выбран или направление недоступно."), true);
+                    }
+                } else if (p.action == TOGGLE_MEDITATION) {
                     if (!data.isTribulationActive()) {
                         data.setMeditating(!data.isMeditating());
                         player.sendStatusMessage(new StringTextComponent(
