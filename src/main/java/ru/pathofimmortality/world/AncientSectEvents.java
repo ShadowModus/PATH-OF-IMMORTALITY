@@ -16,9 +16,9 @@ public final class AncientSectEvents {
     public static void onWorldLoad(WorldEvent.Load event) {
         if (!(event.getWorld() instanceof ServerWorld)) return;
         ServerWorld world = (ServerWorld) event.getWorld();
-        if (world.getDimension() != World.OVERWORLD) return;
+        if (world.getDimensionKey() != World.OVERWORLD) return;
         world.getSavedData().getOrCreate(
-                () -> AncientSectWorldData.createForWorld(world.getSeed(), world.getSharedSpawnPos()),
+                () -> AncientSectWorldData.createForWorld(world.getSeed(), world.getSpawnPoint()),
                 AncientSectWorldData.DATA_NAME);
     }
 }
