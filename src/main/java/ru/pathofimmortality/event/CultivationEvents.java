@@ -52,6 +52,7 @@ public class CultivationEvents {
         ServerPlayerEntity player = (ServerPlayerEntity) event.player;
         player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> {
             data.tickDodgeCooldown();
+            data.tickTechniqueCooldowns();
             boolean changed = false;
 
             if (data.isMeditating() && player.ticksExisted % 20 == 0) {

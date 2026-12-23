@@ -21,6 +21,15 @@ public final class ClientSetup {
     public static final KeyBinding OPEN_CULTIVATION = new KeyBinding(
             "key.pathofimmortality.cultivation", InputMappings.Type.KEYSYM,
             GLFW.GLFW_KEY_K, "key.categories.pathofimmortality");
+    public static final KeyBinding CLOUD_STEP = new KeyBinding(
+            "key.pathofimmortality.cloud_step", InputMappings.Type.KEYSYM,
+            GLFW.GLFW_KEY_Z, "key.categories.pathofimmortality");
+    public static final KeyBinding SPIRITUAL_PALM = new KeyBinding(
+            "key.pathofimmortality.spiritual_palm", InputMappings.Type.KEYSYM,
+            GLFW.GLFW_KEY_X, "key.categories.pathofimmortality");
+    public static final KeyBinding QI_SHIELD = new KeyBinding(
+            "key.pathofimmortality.qi_shield", InputMappings.Type.KEYSYM,
+            GLFW.GLFW_KEY_C, "key.categories.pathofimmortality");
     public static final KeyBinding DODGE = new KeyBinding(
             "key.pathofimmortality.dodge", InputMappings.Type.KEYSYM,
             GLFW.GLFW_KEY_LEFT_ALT, "key.categories.movement");
@@ -34,6 +43,9 @@ public final class ClientSetup {
                     ModEntities.ANCIENT_GUARDIAN.get(), AncientGuardianRenderer::new);
             ClientRegistry.registerKeyBinding(OPEN_CULTIVATION);
             ClientRegistry.registerKeyBinding(DODGE);
+            ClientRegistry.registerKeyBinding(CLOUD_STEP);
+            ClientRegistry.registerKeyBinding(SPIRITUAL_PALM);
+            ClientRegistry.registerKeyBinding(QI_SHIELD);
         });
     }
 }

@@ -50,7 +50,7 @@ public class CultivationScreen extends Screen {
         drawString(matrix, font, "Повреждено: " + data.damagedMeridians, left + 12, top + 126, 0xFFE59B83);
         drawString(matrix, font, "Срок жизни: " + (data.lifetimeDays / 365) + " лет", left + 130, top + 126, 0xFFE8E3D8);
         drawString(matrix, font, data.meditating ? "Состояние: медитация" : "Состояние: покой", left + 12, top + 143, 0xFFB7D6B0);
-        drawString(matrix, font, "Изученные техники: пока нет", left + 12, top + 160, 0xFFD8C28D);
+        drawString(matrix, font, "Техники: Z — шаг, X — ладонь, C — щит", left + 12, top + 160, 0xFFD8C28D);
         if (data.tribulationActive) {
             drawString(matrix, font, "НЕБЕСНАЯ КАРА: " + data.tribulationStrikes + "/3", left + 12, top + 174, 0xFF75D9F0);
             fill(matrix, left + 12, top + 190, left + 238, top + 197, 0xFF303943);

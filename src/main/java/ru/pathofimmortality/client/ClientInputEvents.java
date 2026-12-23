@@ -24,5 +24,14 @@ public final class ClientInputEvents {
         if (ClientSetup.DODGE.isPressed()) {
             CultivationNetwork.sendAction(CultivationActionPacket.DODGE);
         }
+        if (ClientSetup.CLOUD_STEP.isPressed()) {
+            CultivationNetwork.sendAction(CultivationActionPacket.CLOUD_STEP);
+        }
+        if (ClientSetup.SPIRITUAL_PALM.isPressed()) {
+            CultivationNetwork.sendAction(CultivationActionPacket.SPIRITUAL_PALM);
+        }
+        if (ClientSetup.QI_SHIELD.isPressed()) {
+            CultivationNetwork.sendAction(CultivationActionPacket.QI_SHIELD);
+        }
     }
 }

@@ -1,6 +1,15 @@
 package ru.pathofimmortality.network;
 
 import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.particles.ParticleTypes;
+import net.minecraft.potion.EffectInstance;
+import net.minecraft.potion.Effects;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvents;
+import net.minecraft.world.server.ServerWorld;
+import java.util.List;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.text.StringTextComponent;
@@ -10,7 +19,8 @@ import ru.pathofimmortality.cultivation.CultivatorProvider;
 import java.util.function.Supplier;
 
 public class CultivationActionPacket {
-    public static final int TOGGLE_MEDITATION = 0, BREAKTHROUGH = 1, DODGE = 2;
+    public static final int TOGGLE_MEDITATION = 0, BREAKTHROUGH = 1, DODGE = 2,
+            CLOUD_STEP = 3, SPIRITUAL_PALM = 4, QI_SHIELD = 5;
     private final int action;
 
     public CultivationActionPacket(int action) { this.action = action; }
@@ -51,6 +61,54 @@ public class CultivationActionPacket {
                             player.fallDistance = 0.0F;
                         }
                     }
+                } else if (p.action == CLOUD_STEP) {
+                    if (data.tryUseCloudStep()) {
+                        Vector3d look = player.getLookVec();
+                        double length = Math.sqrt(look.x * look.x + look.z * look.z);
+                        if (length > 0.0001D) {
+                            Vector3d motion = player.getMotion();
+                            player.setMotion(new Vector3d(look.x / length * 1.65D,
+                                    Math.max(0.18D, motion.y), look.z / length * 1.65D));
+                            player.velocityChanged = true;
+                            player.fallDistance = 0.0F;
+                            ((ServerWorld) player.world).spawnParticle(ParticleTypes.CLOUD,
+                                    player.getPosX(), player.getPosY() + 0.2D, player.getPosZ(),
+                                    18, 0.35D, 0.15D, 0.35D, 0.03D);
+                            player.sendStatusMessage(new StringTextComponent("§bШаг облачного ветра! §7−20 Ци"), true);
+                        }
+                    } else player.sendStatusMessage(new StringTextComponent("§cНедостаточно Ци или техника перезаряжается."), true);
+                } else if (p.action == SPIRITUAL_PALM) {
+                    List<LivingEntity> targets = player.world.getEntitiesWithinAABB(LivingEntity.class,
+                            player.getBoundingBox().grow(4.5D), target -> target != player && target.isAlive());
+                    LivingEntity nearest = null;
+                    double nearestDistance = Double.MAX_VALUE;
+                    for (LivingEntity target : targets) {
+                        double distance = player.getDistanceSq(target);
+                        if (distance < nearestDistance) { nearestDistance = distance; nearest = target; }
+                    }
+                    if (nearest == null) {
+                        player.sendStatusMessage(new StringTextComponent("§7Рядом нет цели для духовной ладони."), true);
+                    } else if (data.tryUseSpiritualPalm()) {
+                        nearest.attackEntityFrom(DamageSource.causePlayerDamage(player), 7.0F);
+                        nearest.knockBack(player, 0.65F, player.getPosX() - nearest.getPosX(),
+                                player.getPosZ() - nearest.getPosZ());
+                        ((ServerWorld) player.world).spawnParticle(ParticleTypes.CRIT,
+                                nearest.getPosX(), nearest.getPosY() + nearest.getHeight() * 0.5D,
+                                nearest.getPosZ(), 16, 0.35D, 0.35D, 0.35D, 0.15D);
+                        player.world.playSound(null, player.getPosition(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK,
+                                SoundCategory.PLAYERS, 0.8F, 0.8F);
+                        player.sendStatusMessage(new StringTextComponent("§6Удар духовной ладони! §7−25 Ци"), true);
+                    } else player.sendStatusMessage(new StringTextComponent("§cНедостаточно Ци или техника перезаряжается."), true);
+                } else if (p.action == QI_SHIELD) {
+                    if (data.tryUseQiShield()) {
+                        player.addPotionEffect(new EffectInstance(Effects.RESISTANCE, 100, 1));
+                        ((ServerWorld) player.world).spawnParticle(ParticleTypes.ENCHANT,
+                                player.getPosX(), player.getPosY() + 1.0D, player.getPosZ(),
+                                28, 0.65D, 0.8D, 0.65D, 0.6D);
+                        player.world.playSound(null, player.getPosition(), SoundEvents.BLOCK_BEACON_POWER_SELECT,
+                                SoundCategory.PLAYERS, 0.7F, 1.2F);
+                        player.sendStatusMessage(new StringTextComponent("§bЩит Ци активирован! §7−30 Ци, 5 секунд"), true);
+                    } else player.sendStatusMessage(new StringTextComponent("§cНедостаточно Ци или техника перезаряжается."), true);
                 }
                 CultivationNetwork.sync(player, data);
             });

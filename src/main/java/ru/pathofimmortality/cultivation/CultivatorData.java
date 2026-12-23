@@ -19,6 +19,9 @@ public class CultivatorData {
     private int tribulationStrikes = 0;
     private double tribulationX = 0, tribulationY = 0, tribulationZ = 0;
     private int dodgeCooldown = 0;
+    private int cloudStepCooldown = 0;
+    private int spiritualPalmCooldown = 0;
+    private int qiShieldCooldown = 0;
 
     public CultivationRealm getRealm() { return realm; }
     public int getStage() { return stage; }
@@ -34,6 +37,31 @@ public class CultivatorData {
     public int getTribulationTicks() { return tribulationTicks; }
     public int getTribulationStrikes() { return tribulationStrikes; }
     public int getDodgeCooldown() { return dodgeCooldown; }
+    public int getCloudStepCooldown() { return cloudStepCooldown; }
+    public int getSpiritualPalmCooldown() { return spiritualPalmCooldown; }
+    public int getQiShieldCooldown() { return qiShieldCooldown; }
+
+    /** Уменьшает таймеры боевых техник на один серверный тик. */
+    public void tickTechniqueCooldowns() {
+        if (cloudStepCooldown > 0) cloudStepCooldown--;
+        if (spiritualPalmCooldown > 0) spiritualPalmCooldown--;
+        if (qiShieldCooldown > 0) qiShieldCooldown--;
+    }
+
+    public boolean tryUseCloudStep() {
+        if (qi < 20 || cloudStepCooldown > 0 || tribulationActive) return false;
+        spendQi(20); cloudStepCooldown = 60; meditating = false; return true;
+    }
+
+    public boolean tryUseSpiritualPalm() {
+        if (qi < 25 || spiritualPalmCooldown > 0 || tribulationActive) return false;
+        spendQi(25); spiritualPalmCooldown = 50; meditating = false; return true;
+    }
+
+    public boolean tryUseQiShield() {
+        if (qi < 30 || qiShieldCooldown > 0 || tribulationActive) return false;
+        spendQi(30); qiShieldCooldown = 200; meditating = false; return true;
+    }
 
     public int getRequiredQi() {
         return Math.max(10, realm.getBreakthroughQi() * (stage == 9 ? 10 : stage + 1) / 10);
@@ -183,6 +211,9 @@ public class CultivatorData {
         tag.putDouble("TribulationY", tribulationY);
         tag.putDouble("TribulationZ", tribulationZ);
         tag.putInt("DodgeCooldown", dodgeCooldown);
+        tag.putInt("CloudStepCooldown", cloudStepCooldown);
+        tag.putInt("SpiritualPalmCooldown", spiritualPalmCooldown);
+        tag.putInt("QiShieldCooldown", qiShieldCooldown);
         return tag;
     }
 
@@ -210,6 +241,9 @@ public class CultivatorData {
         tribulationY = tag.getDouble("TribulationY");
         tribulationZ = tag.getDouble("TribulationZ");
         dodgeCooldown = Math.max(0, tag.getInt("DodgeCooldown"));
+        cloudStepCooldown = Math.max(0, tag.getInt("CloudStepCooldown"));
+        spiritualPalmCooldown = Math.max(0, tag.getInt("SpiritualPalmCooldown"));
+        qiShieldCooldown = Math.max(0, tag.getInt("QiShieldCooldown"));
     }
 
     public void copyFrom(CultivatorData other) {
@@ -230,5 +264,8 @@ public class CultivatorData {
         tribulationY = other.tribulationY;
         tribulationZ = other.tribulationZ;
         dodgeCooldown = other.dodgeCooldown;
+        cloudStepCooldown = other.cloudStepCooldown;
+        spiritualPalmCooldown = other.spiritualPalmCooldown;
+        qiShieldCooldown = other.qiShieldCooldown;
     }
 }
