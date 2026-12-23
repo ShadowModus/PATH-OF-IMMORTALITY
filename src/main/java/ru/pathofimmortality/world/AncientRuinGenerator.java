@@ -285,7 +285,7 @@ public final class AncientRuinGenerator {
             for (int dx = -2; dx <= 2; dx++) for (int dz = -3; dz <= 3; dz++) {
                 BlockPos pos = c.add(x + dx, 0, 8 + dz);
                 if (Math.abs(dx) == 2 || Math.abs(dz) == 3) w.setBlockState(pos, p.trim, 2);
-                else w.setBlockState(pos, idWater(p) ? Blocks.WATER.getDefaultState() : Blocks.MOSS_BLOCK.getDefaultState(), 2);
+                else w.setBlockState(pos, idWater(p) ? Blocks.WATER.getDefaultState() : Blocks.MOSSY_COBBLESTONE.getDefaultState(), 2);
             }
             w.setBlockState(c.add(x, 1, 8), p.lamp, 3);
         }
@@ -345,22 +345,22 @@ public final class AncientRuinGenerator {
                     Blocks.PRISMARINE_BRICKS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(),
                     Blocks.DARK_PRISMARINE.getDefaultState(), Blocks.EMERALD_BLOCK.getDefaultState(),
                     Blocks.LIME_CONCRETE.getDefaultState(), Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
-                    Blocks.DIORITE_STAIRS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(), true);
+                    Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(), true);
             if ("heaven_thunder".equals(id)) return new Palette(
                     Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.BLACKSTONE_BRICKS.getDefaultState(),
-                    Blocks.POLISHED_BLACKSTONE.getDefaultState(), Blocks.GILDED_BLACKSTONE.getDefaultState(),
+                    Blocks.OBSIDIAN.getDefaultState(), Blocks.GILDED_BLACKSTONE.getDefaultState(),
                     Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState(),
-                    Blocks.LIGHTNING_ROD.getDefaultState(), Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.getDefaultState(),
+                    Blocks.REDSTONE_LAMP.getDefaultState(), Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.getDefaultState(),
                     Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState(), Blocks.SOUL_LANTERN.getDefaultState(), false);
             if ("void_keepers".equals(id)) return new Palette(
-                    Blocks.DEEPSLATE_BRICKS.getDefaultState(), Blocks.POLISHED_BLACKSTONE.getDefaultState(),
+                    Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.OBSIDIAN.getDefaultState(),
                     Blocks.CRYING_OBSIDIAN.getDefaultState(), Blocks.PURPUR_BLOCK.getDefaultState(),
-                    Blocks.PURPUR_BLOCK.getDefaultState(), Blocks.AMETHYST_BLOCK.getDefaultState(),
-                    Blocks.RESPAWN_ANCHOR.getDefaultState(), Blocks.CRACKED_DEEPSLATE_BRICKS.getDefaultState(),
+                    Blocks.PURPUR_BLOCK.getDefaultState(), Blocks.PURPUR_PILLAR.getDefaultState(),
+                    Blocks.RESPAWN_ANCHOR.getDefaultState(), Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
                     Blocks.PURPUR_STAIRS.getDefaultState(), Blocks.SOUL_LANTERN.getDefaultState(), false);
             return new Palette(
                     Blocks.STONE_BRICKS.getDefaultState(), Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
-                    Blocks.CUT_COPPER.getDefaultState(), Blocks.LAPIS_BLOCK.getDefaultState(),
+                    Blocks.QUARTZ_PILLAR.getDefaultState(), Blocks.LAPIS_BLOCK.getDefaultState(),
                     Blocks.PRISMARINE_BRICKS.getDefaultState(), Blocks.LIGHT_BLUE_CONCRETE.getDefaultState(),
                     Blocks.LAPIS_BLOCK.getDefaultState(), Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
                     Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.LANTERN.getDefaultState(), false);
