@@ -16,7 +16,6 @@ public class CultivatorData {
     private boolean meditating = false;
     private boolean tribulationActive = false;
     private int tribulationTicks = 0;
-    /** Количество успешно пережитых ударов небесной кары. */
     private int tribulationStrikes = 0;
     private double tribulationX = 0, tribulationY = 0, tribulationZ = 0;
     private int dodgeCooldown = 0;
@@ -141,7 +140,6 @@ public class CultivatorData {
         damagedMeridians++;
     }
 
-    /** Девять ступеней внутри царства; девятая ступень открывает следующее царство. */
     public boolean breakthrough() {
         if (!canBreakthrough()) return false;
         spendQi(getRequiredQi());

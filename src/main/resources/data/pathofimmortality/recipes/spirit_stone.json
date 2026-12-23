@@ -6,8 +6,5 @@
     { "item": "minecraft:lapis_lazuli" },
     { "item": "minecraft:gold_nugget" }
   ],
-  "result": {
-    "item": "pathofimmortality:spirit_stone",
-    "count": 1
-  }
+  "result": { "item": "pathofimmortality:spirit_stone", "count": 1 }
 }

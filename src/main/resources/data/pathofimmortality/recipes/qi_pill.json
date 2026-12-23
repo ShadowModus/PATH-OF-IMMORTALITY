@@ -5,8 +5,5 @@
     { "item": "minecraft:golden_carrot" },
     { "item": "minecraft:nether_wart" }
   ],
-  "result": {
-    "item": "pathofimmortality:qi_pill",
-    "count": 1
-  }
+  "result": { "item": "pathofimmortality:qi_pill", "count": 1 }
 }

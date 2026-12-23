@@ -1,9 +1,9 @@
 package ru.pathofimmortality.network;
 
 import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.text.StringTextComponent;
-import net.minecraft.network.PacketBuffer;
 import net.minecraftforge.fml.network.NetworkEvent;
 import ru.pathofimmortality.cultivation.CultivatorProvider;
 
@@ -43,8 +43,6 @@ public class CultivationActionPacket {
                         Vector3d look = player.getLookVec();
                         double length = Math.sqrt(look.x * look.x + look.z * look.z);
                         if (length > 0.0001D) {
-                            // Уворот назад относительно направления взгляда: во время кары
-                            // игрок смотрит на предупреждающую метку и уходит от неё.
                             double dx = -look.x / length * 1.45D;
                             double dz = -look.z / length * 1.45D;
                             Vector3d motion = player.getMotion();

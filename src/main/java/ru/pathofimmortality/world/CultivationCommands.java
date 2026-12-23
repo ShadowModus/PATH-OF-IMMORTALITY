@@ -3,11 +3,11 @@ package ru.pathofimmortality.world;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.Commands;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.world.World;
 import net.minecraft.world.server.ServerWorld;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -35,7 +35,8 @@ public final class CultivationCommands {
                     source.sendFeedback(new StringTextComponent("§6Координаты четырёх древних владений:"), false);
                     for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
                         BlockPos pos = sect.getPosition();
-                        double distance = Math.sqrt(player.getDistanceSq(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D));
+                        double distance = Math.sqrt(player.getDistanceSq(
+                                pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D));
                         source.sendFeedback(new StringTextComponent("§b" + sect.name + " §7— X: "
                                 + pos.getX() + ", Z: " + pos.getZ() + " §8(примерно "
                                 + (int) distance + " блоков; " + (sect.isGenerated() ? "создано" : "ещё не создано")
