@@ -29,12 +29,12 @@ public final class ModEntities {
     @SubscribeEvent public static void onAttributes(EntityAttributeCreationEvent event) {
         net.minecraft.entity.ai.attributes.AttributeModifierMap.MutableAttribute attributes =
                 new net.minecraft.entity.ai.attributes.AttributeModifierMap.MutableAttribute();
-        attributes.func_233815_a_(Attributes.MAX_HEALTH, 180.0D)
-                .func_233815_a_(Attributes.ATTACK_DAMAGE, 12.0D)
-                .func_233815_a_(Attributes.MOVEMENT_SPEED, 0.30D)
-                .func_233815_a_(Attributes.FOLLOW_RANGE, 32.0D)
-                .func_233815_a_(Attributes.ARMOR, 10.0D)
-                .func_233815_a_(Attributes.KNOCKBACK_RESISTANCE, 0.75D);
-        event.put(ANCIENT_GUARDIAN.get(), attributes.func_233813_a_());
+        attributes.add(Attributes.MAX_HEALTH, 180.0D)
+                .add(Attributes.ATTACK_DAMAGE, 12.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.30D)
+                .add(Attributes.FOLLOW_RANGE, 32.0D)
+                .add(Attributes.ARMOR, 10.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.75D);
+        event.put(ANCIENT_GUARDIAN.get(), attributes.build());
     }
 }
