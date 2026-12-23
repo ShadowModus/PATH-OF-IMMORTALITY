@@ -86,7 +86,7 @@ jobs:
               if plugin_pos < 0:
                   raise SystemExit("Cannot safely insert mappings: ForgeGradle plugin declaration was not found.")
               insert_at = plugin_pos + len(plugin_marker)
-              mapping_block = "\\n\\nminecraft {\\n    mappings channel: 'official', version: '1.16.5'\\n}\\n"
+              mapping_block = "\n\nminecraft {\n    mappings channel: 'official', version: '1.16.5'\n}\n"
               updated = updated[:insert_at] + mapping_block + updated[insert_at:]
 
           path.write_text(updated, encoding="utf-8")
