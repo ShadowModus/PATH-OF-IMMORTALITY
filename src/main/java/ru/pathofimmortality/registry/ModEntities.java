@@ -2,7 +2,7 @@ package ru.pathofimmortality.registry;
 
 import net.minecraft.entity.EntityClassification;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ai.attributes.AttributeModifierMap;
+import net.minecraft.entity.ai.attributes.GlobalEntityTypeAttributes;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
@@ -27,14 +27,6 @@ public final class ModEntities {
     private ModEntities() { }
 
     @SubscribeEvent public static void onAttributes(EntityAttributeCreationEvent event) {
-        net.minecraft.entity.ai.attributes.AttributeModifierMap.MutableAttribute attributes =
-                new net.minecraft.entity.ai.attributes.AttributeModifierMap.MutableAttribute();
-        attributes.add(Attributes.MAX_HEALTH, 180.0D)
-                .add(Attributes.ATTACK_DAMAGE, 12.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.30D)
-                .add(Attributes.FOLLOW_RANGE, 32.0D)
-                .add(Attributes.ARMOR, 10.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.75D);
-        event.put(ANCIENT_GUARDIAN.get(), attributes.build());
+        event.put(ANCIENT_GUARDIAN.get(), GlobalEntityTypeAttributes.getSupplier(EntityType.ZOMBIE));
     }
 }
