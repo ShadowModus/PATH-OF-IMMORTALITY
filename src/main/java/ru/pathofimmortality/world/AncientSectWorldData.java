@@ -37,12 +37,41 @@ public class AncientSectWorldData extends WorldSavedData {
                 "Безымянный Предок", "Неизвестно", "Спящая", "Эпоха Первого Разлома",
                 "Орден охранял разлом между измерениями. Его последние представители ушли в долгий сон, ожидая возвращения угрозы.",
                 "Ключ Первого Разлома", "Шаг Сквозь Пустоту", "Подземное святилище", spawn, random));
+        ensureMinimumDistance(data, spawn, random, 1000);
         data.markDirty();
         return data;
     }
 
     private static void addDefault(AncientSectWorldData data, AncientSectRecord record) {
         data.sects.add(record);
+    }
+
+    private static void ensureMinimumDistance(AncientSectWorldData data, BlockPos spawn, Random random, int minimumDistance) {
+        long minimumDistanceSq = (long) minimumDistance * minimumDistance;
+        for (int i = 0; i < data.sects.size(); i++) {
+            AncientSectRecord current = data.sects.get(i);
+            boolean valid = false;
+            for (int attempt = 0; attempt < 128 && !valid; attempt++) {
+                int candidateX = AncientSectRecord.alignToChunkCenter(spawn.getX() + AncientSectRecord.offset(random));
+                int candidateZ = AncientSectRecord.alignToChunkCenter(spawn.getZ() + AncientSectRecord.offset(random));
+                valid = true;
+                for (int j = 0; j < i; j++) {
+                    AncientSectRecord previous = data.sects.get(j);
+                    long dx = (long) candidateX - previous.x;
+                    long dz = (long) candidateZ - previous.z;
+                    if (dx * dx + dz * dz < minimumDistanceSq) {
+                        valid = false;
+                        break;
+                    }
+                }
+                if (valid) {
+                    current.x = candidateX;
+                    current.z = candidateZ;
+                }
+            }
+            // Даже при необычном seed оставляем последнюю безопасную точку,
+            // а не запускаем бесконечный поиск координат.
+        }
     }
 
     public List<AncientSectRecord> getSects() {
@@ -79,7 +108,8 @@ public class AncientSectWorldData extends WorldSavedData {
     public static class AncientSectRecord {
         public final String id, name, founder, founderRealm, status, era, history;
         public final String legacyName, lostTechnique, landmark;
-        public final int x, y, z;
+        public int x, z;
+        public final int y;
         private boolean discovered;
         private boolean generated;
 
