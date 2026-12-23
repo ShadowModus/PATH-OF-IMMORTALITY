@@ -14,6 +14,7 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
+import net.minecraft.network.IPacket;
 import net.minecraft.particles.ParticleTypes;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.SoundEvents;
@@ -21,6 +22,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.network.NetworkHooks;
 
 /** Уникальный хранитель древней секты. Вариант определяет внешний вид и боевые умения. */
 public class AncientGuardianEntity extends MonsterEntity {
@@ -41,6 +43,12 @@ public class AncientGuardianEntity extends MonsterEntity {
         getAttribute(Attributes.ARMOR).setBaseValue(10.0D);
         getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.75D);
         setHealth(180.0F);
+    }
+
+    /** Sends the custom entity type to the client using Forge's entity-spawn packet. */
+    @Override
+    public IPacket<?> getAddEntityPacket() {
+        return NetworkHooks.getEntitySpawningPacket(this);
     }
 
     @Override
