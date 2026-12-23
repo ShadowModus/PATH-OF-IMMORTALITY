@@ -85,6 +85,20 @@ public class CultivatorData {
     public void addDaoInsight(int amount) {
         if (amount > 0) daoInsight = Math.min(1000, daoInsight + amount);
     }
+
+    private void recordTechniquePractice(String technique) {
+        boolean practiced = ("cloud_step".equals(technique)
+                    && (followsPath("sword") || followsPath("space_time")))
+                || ("spiritual_palm".equals(technique)
+                    && (followsPath("sword") || followsPath("elemental") || followsPath("demonic")))
+                || ("qi_shield".equals(technique)
+                    && (followsPath("body") || followsPath("formation") || followsPath("spirit")));
+        if (practiced) addPathMastery(1);
+    }
+
+    public void recordMeditationPractice() {
+        if (followsPath("alchemy") || followsPath("spirit")) addPathMastery(1);
+    }
     public boolean isMeditating() { return meditating; }
     public boolean isTribulationActive() { return tribulationActive; }
     public int getTribulationTicks() { return tribulationTicks; }
@@ -126,7 +140,7 @@ public class CultivatorData {
         if (qi < cost || cloudStepCooldown > 0 || tribulationActive) return false;
         spendQi(cost);
         cloudStepCooldown = followsPath("space_time") ? 50 : 60;
-        addPathMastery(1);
+        recordTechniquePractice("cloud_step");
         meditating = false;
         return true;
     }
@@ -136,7 +150,7 @@ public class CultivatorData {
         if (qi < cost || spiritualPalmCooldown > 0 || tribulationActive) return false;
         spendQi(cost);
         spiritualPalmCooldown = 50;
-        addPathMastery(1);
+        recordTechniquePractice("spiritual_palm");
         meditating = false;
         return true;
     }
@@ -146,7 +160,7 @@ public class CultivatorData {
         if (qi < cost || qiShieldCooldown > 0 || tribulationActive) return false;
         spendQi(cost);
         qiShieldCooldown = 200;
-        addPathMastery(1);
+        recordTechniquePractice("qi_shield");
         meditating = false;
         return true;
     }
