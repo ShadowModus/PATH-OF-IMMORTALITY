@@ -12,22 +12,37 @@ import net.minecraft.world.World;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.ChunkEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import ru.pathofimmortality.PathOfImmortality;
 
 import java.util.Random;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Queue;
+import java.util.Set;
 
 /** Небольшие процедурные руины. Каждое владение создаётся только один раз. */
 @Mod.EventBusSubscriber(modid = PathOfImmortality.MOD_ID)
 public final class AncientRuinGenerator {
     private AncientRuinGenerator() { }
 
+    /*
+     * ChunkEvent.Load must stay lightweight. Building a dungeon here can modify/load
+     * neighboring chunks while the current chunk is still being attached, which can
+     * cause re-entrant chunk loading and client-visible crashes.
+     */
+    private static final Queue<PendingRuin> PENDING_RUINS = new ArrayDeque<>();
+    private static final Set<String> PENDING_KEYS = new HashSet<>();
+
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!(event.getWorld() instanceof ServerWorld)) return;
         ServerWorld world = (ServerWorld) event.getWorld();
         if (!world.getDimensionKey().equals(World.OVERWORLD)) return;
+
         Chunk chunk = (Chunk) event.getChunk();
         AncientSectWorldData data = world.getSavedData().getOrCreate(
                 () -> AncientSectWorldData.createForWorld(world.getSeed(), world.getSpawnPoint()),
@@ -37,16 +52,70 @@ public final class AncientRuinGenerator {
         for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
             BlockPos pos = sect.getPosition();
             if (sect.isGenerated()) continue;
-            if (Math.floorDiv(pos.getX(), 16) != chunk.getPos().x || Math.floorDiv(pos.getZ(), 16) != chunk.getPos().z) continue;
-            int surfaceY = world.getHeight(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
-            BlockPos center = new BlockPos(pos.getX(), surfaceY, pos.getZ());
-            buildRuin(world, center, sect.id);
-            // Подземная часть строится в том же чанке и только один раз вместе с руинами.
-            if (surfaceY >= 38) {
-                AncientDungeonBuilder.build(world, center, sect.id);
+            if (Math.floorDiv(pos.getX(), 16) != chunk.getPos().x
+                    || Math.floorDiv(pos.getZ(), 16) != chunk.getPos().z) continue;
+
+            String key = world.getDimensionKey().getLocation() + ":" + sect.id;
+            if (PENDING_KEYS.add(key)) {
+                PENDING_RUINS.add(new PendingRuin(world, data, sect, key));
             }
-            sect.markGenerated();
-            data.markDirty();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || PENDING_RUINS.isEmpty()) return;
+
+        // Process at most one ruin per tick, outside the chunk-loading callback.
+        PendingRuin pending = PENDING_RUINS.poll();
+        if (pending == null) return;
+
+        try {
+            if (pending.sect.isGenerated()) return;
+            BlockPos pos = pending.sect.getPosition();
+            if (!pending.world.isBlockLoaded(pos)) {
+                // Keep it queued until its owning chunk is available.
+                PENDING_RUINS.add(pending);
+                return;
+            }
+
+            int surfaceY = pending.world.getHeight(
+                    Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+            BlockPos center = new BlockPos(pos.getX(), surfaceY, pos.getZ());
+            buildRuin(pending.world, center, pending.sect.id);
+
+            if (surfaceY >= 38) {
+                AncientDungeonBuilder.build(pending.world, center, pending.sect.id);
+            }
+
+            pending.sect.markGenerated();
+            pending.data.markDirty();
+        } finally {
+            // A re-queued task keeps its key reserved; completed tasks release it.
+            if (!PENDING_RUINS.contains(pending)) {
+                PENDING_KEYS.remove(pending.key);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        PENDING_RUINS.clear();
+        PENDING_KEYS.clear();
+    }
+
+    private static final class PendingRuin {
+        private final ServerWorld world;
+        private final AncientSectWorldData data;
+        private final AncientSectWorldData.AncientSectRecord sect;
+        private final String key;
+
+        private PendingRuin(ServerWorld world, AncientSectWorldData data,
+                            AncientSectWorldData.AncientSectRecord sect, String key) {
+            this.world = world;
+            this.data = data;
+            this.sect = sect;
+            this.key = key;
         }
     }
 
