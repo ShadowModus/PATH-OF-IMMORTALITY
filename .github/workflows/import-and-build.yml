@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - ".github/workflows/import-and-build.yml"
+      - "source-import.zip"
 
 permissions:
   contents: write
@@ -118,6 +121,21 @@ jobs:
         with:
           gradle-version: '7.3.3'
 
+      - name: Commit imported sources
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Import Forge source project for full API repair"
+            git push origin HEAD:main
+          else
+            echo "No source changes to commit."
+          fi
+
       - name: Compile and run tests
         run: gradle --no-daemon clean build --stacktrace
 
@@ -132,17 +150,3 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Commit imported sources
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Import corrected Forge 1.16.5 source project"
-            git push origin HEAD:main
-          else
-            echo "No source changes to commit."
-          fi
