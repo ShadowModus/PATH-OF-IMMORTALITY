@@ -40,7 +40,8 @@ public class CultivatorData {
     }
 
     public boolean canBreakthrough() {
-        return !tribulationActive && qi >= getRequiredQi() && (realm.hasNext() || stage < 9);
+        // Прорыв разрешён только при полном резерве Ци, а не при достижении минимального порога.
+        return !tribulationActive && qi >= maxQi && (realm.hasNext() || stage < 9);
     }
 
     public void beginTribulation(double x, double y, double z) {
