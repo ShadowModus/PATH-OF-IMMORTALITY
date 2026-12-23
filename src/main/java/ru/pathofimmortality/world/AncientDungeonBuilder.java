@@ -115,7 +115,7 @@ public final class AncientDungeonBuilder {
         int shaftX = c.getX() - 8;
         int y = c.getY() + 1;
         int z = c.getZ();
-        for (int x = shaftX + 2; x <= c.getX() - 9; x++) {
+        for (int x = c.getX() - 10; x <= c.getX() - 9; x++) {
             for (int dz = -1; dz <= 1; dz++) {
                 w.setBlockState(new BlockPos(x, y, z + dz), Blocks.AIR.getDefaultState(), 2);
                 w.setBlockState(new BlockPos(x, y + 1, z + dz), Blocks.AIR.getDefaultState(), 2);
@@ -217,13 +217,15 @@ public final class AncientDungeonBuilder {
             for (int y = 0; y <= 6; y++) w.setBlockState(c.add(x, y, z), brick, 2);
             w.setBlockState(c.add(x, 7, z), trim, 3);
         }
-        for (int y = 0; y <= 4; y++) {
+        for (int y = 0; y <= 3; y++) {
             int radius = 4 - y;
-            for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++)
-                w.setBlockState(c.add(x, y, z), y == 4 ? trim : brick, 2);
+            for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
+                if (y == 0 || x != 0 || z != 0)
+                    w.setBlockState(c.add(x, y, z), y == 3 ? trim : brick, 2);
+            }
         }
-        w.setBlockState(c.add(0, 5, 0), Blocks.LODESTONE.getDefaultState(), 3);
-        w.setBlockState(c.add(0, 6, 0), Blocks.END_ROD.getDefaultState(), 3);
+        w.setBlockState(c, Blocks.LODESTONE.getDefaultState(), 3);
+        w.setBlockState(c.up(), Blocks.END_ROD.getDefaultState(), 3);
         for (int x = -3; x <= 3; x++) {
             w.setBlockState(c.add(x, 0, -8), Blocks.IRON_BARS.getDefaultState(), 3);
             w.setBlockState(c.add(x, 0, 8), Blocks.IRON_BARS.getDefaultState(), 3);
@@ -242,7 +244,7 @@ public final class AncientDungeonBuilder {
         if (!existing) {
             AncientGuardianEntity guardian = ModEntities.ANCIENT_GUARDIAN.get().create(w);
             if (guardian != null) {
-                guardian.setLocationAndAngles(c.getX() + 0.5D, c.getY() + 2.0D, c.getZ() + 0.5D, 0.0F, 0.0F);
+                guardian.setLocationAndAngles(c.getX() + 0.5D, c.getY() + 2.0D, c.getZ() + 0.5D, 0.0F, 0.0F, 0.0F);
                 guardian.setGuardianVariant(guardianVariant(id));
                 guardian.setCustomName(new StringTextComponent(guardianName(id)));
                 guardian.setCustomNameVisible(true);
