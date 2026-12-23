@@ -27,7 +27,7 @@ public final class AncientRuinGenerator {
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!(event.getWorld() instanceof ServerWorld)) return;
         ServerWorld world = (ServerWorld) event.getWorld();
-        if (!world.dimension().equals(World.OVERWORLD)) return;
+        if (!world.getDimension().equals(World.OVERWORLD)) return;
         Chunk chunk = (Chunk) event.getChunk();
         AncientSectWorldData data = world.getSavedData().getOrCreate(
                 () -> AncientSectWorldData.createForWorld(world.getSeed(), world.getSharedSpawnPos()),
