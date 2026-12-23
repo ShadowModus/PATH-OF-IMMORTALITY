@@ -21,8 +21,8 @@ import ru.pathofimmortality.entity.AncientGuardianEntity;
 public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITIES, PathOfImmortality.MOD_ID);
     public static final RegistryObject<EntityType<AncientGuardianEntity>> ANCIENT_GUARDIAN = ENTITIES.register("ancient_guardian",
-            () -> EntityType.Builder.<AncientGuardianEntity>of(AncientGuardianEntity::new, EntityClassification.MONSTER)
-                    .sized(0.9F, 2.65F).clientTrackingRange(10).fireImmune().build("pathofimmortality:ancient_guardian"));
+            () -> EntityType.Builder.<AncientGuardianEntity>create(AncientGuardianEntity::new, EntityClassification.MONSTER)
+                    .size(0.9F, 2.65F).clientTrackingRange(10).immuneToFire().build("pathofimmortality:ancient_guardian"));
 
     private ModEntities() { }
 
