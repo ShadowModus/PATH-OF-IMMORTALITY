@@ -37,6 +37,54 @@ jobs:
           echo "Imported project from: $PROJECT_DIR"
           test -f build.gradle
 
+      - name: Remove conflicting Java toolchain configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("build.gradle")
+          source = path.read_text(encoding="utf-8")
+          key = "toolchain"
+          pos = source.find(key)
+          if pos < 0:
+              print("No toolchain declaration found. Showing Java compatibility settings:")
+              for number, line in enumerate(source.splitlines(), 1):
+                  if "toolchain" in line or "sourceCompatibility" in line or "targetCompatibility" in line:
+                      print(f"{number}: {line}")
+              raise SystemExit("Expected toolchain declaration was not found; refusing to modify build.gradle blindly.")
+
+          open_brace = source.find("{", pos + len(key))
+          if open_brace < 0:
+              raise SystemExit("Toolchain declaration has no opening brace.")
+          depth = 0
+          close_brace = None
+          for index in range(open_brace, len(source)):
+              if source[index] == "{":
+                  depth += 1
+              elif source[index] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      close_brace = index
+                      break
+          if close_brace is None:
+              raise SystemExit("Could not find the end of the toolchain block.")
+
+          line_start = source.rfind("\\n", 0, pos) + 1
+          line_end = source.find("\\n", close_brace)
+          if line_end < 0:
+              line_end = len(source)
+          else:
+              line_end += 1
+          updated = source[:line_start] + source[line_end:]
+          path.write_text(updated, encoding="utf-8")
+          print("Removed the Java toolchain block; Java 8 runner and project source/target compatibility remain in effect.")
+          for number, line in enumerate(updated.splitlines(), 1):
+              if "toolchain" in line or "sourceCompatibility" in line or "targetCompatibility" in line:
+                  print(f"{number}: {line}")
+          PY
+
       - name: Set up Java 8
         uses: actions/setup-java@v4
         with:
