@@ -22,12 +22,12 @@ public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITIES, PathOfImmortality.MOD_ID);
     public static final RegistryObject<EntityType<AncientGuardianEntity>> ANCIENT_GUARDIAN = ENTITIES.register("ancient_guardian",
             () -> EntityType.Builder.<AncientGuardianEntity>create(AncientGuardianEntity::new, EntityClassification.MONSTER)
-                    .size(0.9F, 2.65F).clientTrackingRange(10).immuneToFire().build("pathofimmortality:ancient_guardian"));
+                    .size(0.9F, 2.65F).setTrackingRange(10).immuneToFire().build("pathofimmortality:ancient_guardian"));
 
     private ModEntities() { }
 
     @SubscribeEvent public static void onAttributes(EntityAttributeCreationEvent event) {
-        event.put(ANCIENT_GUARDIAN.get(), net.minecraft.entity.monster.MonsterEntity.createMonsterAttributes()
+        event.put(ANCIENT_GUARDIAN.get(), net.minecraft.entity.ai.attributes.AttributeModifierMap.builder()
                 .add(Attributes.MAX_HEALTH, 180.0D)
                 .add(Attributes.ATTACK_DAMAGE, 12.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.30D)
