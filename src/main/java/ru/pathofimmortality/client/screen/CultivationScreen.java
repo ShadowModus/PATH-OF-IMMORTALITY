@@ -160,15 +160,6 @@ public class CultivationScreen extends Screen {
             drawString(matrix, font, "Z / X / C — боевые техники",
                     left + 196, top + 190, 0xFF49351F);
         }
-        drawString(matrix, font, "Техники:",
-                left + 196, top + 137, 0xFF624321);
-        drawString(matrix, font, "Z — шаг облака",
-                left + 196, top + 151, 0xFF49351F);
-        drawString(matrix, font, "X — духовная ладонь",
-                left + 196, top + 164, 0xFF49351F);
-        drawString(matrix, font, "C — щит Ци",
-                left + 196, top + 177, 0xFF49351F);
-
         if (data.tribulationActive) {
             drawString(matrix, font, "НЕБЕСНАЯ КАРА: " + data.tribulationStrikes + " / 3",
                     left + 196, top + 190, 0xFF286D83);
