@@ -27,10 +27,10 @@ public class CultivationConsumableItem extends Item {
     }
 
     @Override
-    public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (world.isClientSide) return ActionResult.success(stack);
-        if (!(player instanceof ServerPlayerEntity)) return ActionResult.pass(stack);
+    public ActionResult<ItemStack> onItemRightClick(World world, PlayerEntity player, Hand hand) {
+        ItemStack stack = player.getHeldItem(hand);
+        if (world.isRemote) return ActionResult.resultSuccess(stack);
+        if (!(player instanceof ServerPlayerEntity)) return ActionResult.resultPass(stack);
 
         ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
         boolean applied = serverPlayer.getCapability(CultivatorProvider.CAPABILITY).map(data -> {
@@ -44,17 +44,17 @@ public class CultivationConsumableItem extends Item {
         }).orElse(false);
 
         if (!applied) {
-            serverPlayer.displayClientMessage(new StringTextComponent(
+            serverPlayer.sendStatusMessage(new StringTextComponent(
                     effect == Effect.QI ? "Запас Ци уже полон." : "Нет повреждённых меридианов."), true);
-            return ActionResult.fail(stack);
+            return ActionResult.resultFail(stack);
         }
 
-        if (!serverPlayer.abilities.instabuild) stack.shrink(1);
-        world.playSound(null, serverPlayer.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
-                SoundCategory.PLAYERS, 0.7F, 0.8F + world.random.nextFloat() * 0.4F);
+        if (!serverPlayer.abilities.isCreativeMode) stack.shrink(1);
+        world.playSound(null, serverPlayer.getPosition(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
+                SoundCategory.PLAYERS, 0.7F, 0.8F + world.rand.nextFloat() * 0.4F);
         serverPlayer.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> CultivationNetwork.sync(serverPlayer, data));
-        serverPlayer.displayClientMessage(new StringTextComponent(
+        serverPlayer.sendStatusMessage(new StringTextComponent(
                 effect == Effect.QI ? "Вы поглотили духовную энергию." : "Меридиан восстановлен."), true);
-        return ActionResult.sidedSuccess(stack, false);
+        return ActionResult.resultSuccess(stack);
     }
 }
