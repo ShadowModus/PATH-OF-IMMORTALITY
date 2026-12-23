@@ -3,6 +3,7 @@ package ru.pathofimmortality.entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.HurtByTargetGoal;
+import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.goal.LookAtGoal;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.NearestAttackableTargetGoal;
@@ -33,6 +34,13 @@ public class AncientGuardianEntity extends MonsterEntity {
 
     public AncientGuardianEntity(EntityType<? extends AncientGuardianEntity> type, World world) {
         super(type, world);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(180.0D);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(12.0D);
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.30D);
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(32.0D);
+        getAttribute(Attributes.ARMOR).setBaseValue(10.0D);
+        getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.75D);
+        setHealth(180.0F);
     }
 
     @Override
