@@ -30,7 +30,7 @@ public final class ClientSetup {
     public static final class InputHandler {
         @SubscribeEvent public static void onKey(InputEvent.KeyInputEvent event) {
             if (OPEN_CULTIVATION.matches(event.getKey(), event.getScanCode()) && event.getAction() == GLFW.GLFW_PRESS)
-                Minecraft.getInstance().setScreen(new CultivationScreen());
+                Minecraft.getInstance().displayGuiScreen(new CultivationScreen());
         }
     }
 }
