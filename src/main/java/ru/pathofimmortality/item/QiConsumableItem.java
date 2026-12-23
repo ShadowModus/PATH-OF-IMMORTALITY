@@ -15,19 +15,19 @@ import ru.pathofimmortality.network.CultivationNetwork;
 public class QiConsumableItem extends Item {
     private final int qiAmount;
     public QiConsumableItem(Properties properties, int qiAmount) { super(properties); this.qiAmount = qiAmount; }
-    @Override public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!world.isClientSide) {
+    @Override public ActionResult<ItemStack> onItemRightClick(World world, PlayerEntity player, Hand hand) {
+        ItemStack stack = player.getHeldItem(hand);
+        if (!world.isRemote) {
             player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> {
                 int before = data.getQi();
                 data.addQi(qiAmount);
                 if (data.getQi() > before) {
-                    if (!player.abilities.instabuild) stack.shrink(1);
-                    world.playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.65F, 1.15F);
+                    if (!player.abilities.isCreativeMode) stack.shrink(1);
+                    world.playSound(null, player.getPosition(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.65F, 1.15F);
                     CultivationNetwork.sync((net.minecraft.entity.player.ServerPlayerEntity) player, data);
                 }
             });
         }
-        return ActionResult.sidedSuccess(stack, world.isClientSide);
+        return ActionResult.resultSuccess(stack);
     }
 }
