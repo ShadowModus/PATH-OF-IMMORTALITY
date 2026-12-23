@@ -41,7 +41,7 @@ public final class AncientDungeonBuilder {
         // Камера 9x9x7, с достаточной высотой для крупного хранителя.
         for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) {
             for (int dy = -1; dy <= 5; dy++) {
-                BlockPos p = center.offset(dx, dy, dz);
+                BlockPos p = center.add(dx, dy, dz);
                 boolean shell = dy == -1 || dy == 5 || Math.abs(dx) == 4 || Math.abs(dz) == 4;
                 if (shell) {
                     BlockState state = (Math.abs(dx) == 4 || Math.abs(dz) == 4) && dy >= 0 && dy < 5
@@ -54,7 +54,7 @@ public final class AncientDungeonBuilder {
         }
         // Тусклые источники света в углах.
         for (int dx : new int[]{-3, 3}) for (int dz : new int[]{-3, 3})
-            world.setBlockState(center.offset(dx, 2, dz), Blocks.SOUL_LANTERN.getDefaultState(), 3);
+            world.setBlockState(center.add(dx, 2, dz), Blocks.SOUL_LANTERN.getDefaultState(), 3);
     }
 
     private static void connectShaft(ServerWorld world, BlockPos surface, int libraryY, int vaultY, BlockState brick) {
@@ -80,21 +80,21 @@ public final class AncientDungeonBuilder {
     private static void buildLibrary(ServerWorld world, BlockPos center, String sectId) {
         // Стеллажи по стенам и кафедра с архивной книгой.
         for (int dx = -3; dx <= 3; dx += 2) {
-            world.setBlockState(center.offset(dx, 0, -3), Blocks.BOOKSHELF.getDefaultState(), 3);
-            world.setBlockState(center.offset(dx, 0, 3), Blocks.BOOKSHELF.getDefaultState(), 3);
+            world.setBlockState(center.add(dx, 0, -3), Blocks.BOOKSHELF.getDefaultState(), 3);
+            world.setBlockState(center.add(dx, 0, 3), Blocks.BOOKSHELF.getDefaultState(), 3);
         }
-        world.setBlockState(center.offset(0, 0, -2), Blocks.LECTERN.getDefaultState(), 3);
+        world.setBlockState(center.add(0, 0, -2), Blocks.LECTERN.getDefaultState(), 3);
         world.setBlockState(center, Blocks.ENCHANTING_TABLE.getDefaultState(), 3);
-        world.setBlockState(center.offset(0, 2, 0), Blocks.SOUL_LANTERN.getDefaultState(), 3);
+        world.setBlockState(center.add(0, 2, 0), Blocks.SOUL_LANTERN.getDefaultState(), 3);
 
-        BlockPos archive = center.offset(2, 0, 2);
+        BlockPos archive = center.add(2, 0, 2);
         world.setBlockState(archive, Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, Direction.NORTH), 3);
         if (world.getTileEntity(archive) instanceof ChestTileEntity) {
             ChestTileEntity chest = (ChestTileEntity) world.getTileEntity(archive);
             chest.setInventorySlotContents(0, new ItemStack(Items.ENCHANTED_BOOK));
             chest.setInventorySlotContents(1, new ItemStack(Items.BOOK, 4));
             chest.setInventorySlotContents(2, new ItemStack(Items.EXPERIENCE_BOTTLE, 3));
-            chest.setInventorySlotContents(3, new ItemStack(Items.AMETHYST_SHARD, 2));
+            chest.setInventorySlotContents(3, new ItemStack(Items.PRISMARINE_CRYSTALS, 2));
             chest.markDirty();
         }
     }
@@ -103,14 +103,14 @@ public final class AncientDungeonBuilder {
         // Камера награды закрыта решёткой; хранитель охраняет её центр.
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             if (Math.abs(dx) == 1 || Math.abs(dz) == 1)
-                world.setBlockState(center.offset(dx, 0, dz), Blocks.IRON_BARS.getDefaultState(), 3);
+                world.setBlockState(center.add(dx, 0, dz), Blocks.IRON_BARS.getDefaultState(), 3);
         }
-        world.setBlockState(center.offset(0, 0, -1), Blocks.AIR.getDefaultState(), 3);
-        world.setBlockState(center.offset(0, 0, 1), Blocks.REDSTONE_BLOCK.getDefaultState(), 3);
+        world.setBlockState(center.add(0, 0, -1), Blocks.AIR.getDefaultState(), 3);
+        world.setBlockState(center.add(0, 0, 1), Blocks.REDSTONE_BLOCK.getDefaultState(), 3);
         world.setBlockState(center, Blocks.CHISELED_STONE_BRICKS.getDefaultState(), 3);
         world.setBlockState(center.up(), Blocks.LODESTONE.getDefaultState(), 3);
 
-        BlockPos reward = center.offset(2, 0, 2);
+        BlockPos reward = center.add(2, 0, 2);
         world.setBlockState(reward, Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, Direction.WEST), 3);
         if (world.getTileEntity(reward) instanceof ChestTileEntity) {
             ChestTileEntity chest = (ChestTileEntity) world.getTileEntity(reward);
