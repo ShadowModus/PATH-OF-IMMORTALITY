@@ -89,8 +89,11 @@ public class CultivationEvents {
 
                 if (warningIndex >= 0 || strikeIndex >= 0) {
                     int index = warningIndex >= 0 ? warningIndex : strikeIndex;
-                    double angle = (player.getUniqueID().getLeastSignificantBits()
-                            + index * 2.399963229728653D) % (Math.PI * 2.0D);
+                    // Не переводим 64-битный UUID в double: на больших значениях прибавка
+                    // индекса теряется из-за точности double, и все молнии попадают в один сектор.
+                    double baseAngle = Math.floorMod(player.getUniqueID().hashCode(), 360)
+                            * (Math.PI / 180.0D);
+                    double angle = baseAngle + index * (Math.PI * 2.0D / 3.0D);
                     double radius = 3.0D + (index % 2) * 1.5D;
                     double sx = data.getTribulationX() + Math.cos(angle) * radius;
                     double sz = data.getTribulationZ() + Math.sin(angle) * radius;
