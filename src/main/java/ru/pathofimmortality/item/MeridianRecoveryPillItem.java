@@ -18,10 +18,10 @@ public class MeridianRecoveryPillItem extends Item {
     public MeridianRecoveryPillItem(Properties properties) { super(properties); }
 
     @Override
-    public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (world.isClientSide) return ActionResult.success(stack);
-        if (!(player instanceof ServerPlayerEntity)) return ActionResult.pass(stack);
+    public ActionResult<ItemStack> onItemRightClick(World world, PlayerEntity player, Hand hand) {
+        ItemStack stack = player.getHeldItem(hand);
+        if (world.isRemote) return ActionResult.resultSuccess(stack);
+        if (!(player instanceof ServerPlayerEntity)) return ActionResult.resultPass(stack);
 
         ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
         boolean repaired = serverPlayer.getCapability(CultivatorProvider.CAPABILITY).map(data -> {
@@ -32,16 +32,16 @@ public class MeridianRecoveryPillItem extends Item {
         }).orElse(false);
 
         if (!repaired) {
-            serverPlayer.displayClientMessage(new StringTextComponent("Нет повреждённых меридианов."), true);
-            return ActionResult.fail(stack);
+            serverPlayer.sendStatusMessage(new StringTextComponent("Нет повреждённых меридианов."), true);
+            return ActionResult.resultFail(stack);
         }
 
-        if (!serverPlayer.abilities.instabuild) stack.shrink(1);
-        world.playSound(null, serverPlayer.blockPosition(), SoundEvents.BEACON_POWER_SELECT,
+        if (!serverPlayer.abilities.isCreativeMode) stack.shrink(1);
+        world.playSound(null, serverPlayer.getPosition(), SoundEvents.BLOCK_BEACON_POWER_SELECT,
                 SoundCategory.PLAYERS, 0.7F, 1.0F);
         serverPlayer.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data ->
                 CultivationNetwork.sync(serverPlayer, data));
-        serverPlayer.displayClientMessage(new StringTextComponent("Пилюля восстановила повреждённые меридианы."), true);
-        return ActionResult.sidedSuccess(stack, false);
+        serverPlayer.sendStatusMessage(new StringTextComponent("Пилюля восстановила повреждённые меридианы."), true);
+        return ActionResult.resultSuccess(stack);
     }
 }
