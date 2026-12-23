@@ -7,14 +7,18 @@ import net.minecraft.util.text.StringTextComponent;
 import ru.pathofimmortality.network.CultivationActionPacket;
 import ru.pathofimmortality.network.CultivationNetwork;
 import ru.pathofimmortality.network.CultivationSyncPacket;
+import ru.pathofimmortality.cultivation.CultivationPath;
 
 /** Окно культивации, оформленное как раскрытая древняя книга. */
 public class CultivationScreen extends Screen {
     private static volatile CultivationSyncPacket data = new CultivationSyncPacket(
             "Смертный", 1, 0, 100, 36500, 36500, 0,
-            "Обычный духовный корень", 1, 0, false, false, 0, 0);
+            "Обычный духовный корень", 1, 0, false, false, 0, 0, "sword", "", "", 0, 0);
     private Button meditationButton;
     private Button breakthroughButton;
+    private Button nextPathButton;
+    private Button choosePathButton;
+    private int pathChoiceIndex = 0;
 
     public CultivationScreen() { super(new StringTextComponent("Древняя книга культивации")); }
     public static void updateData(CultivationSyncPacket packet) { data = packet; }
@@ -23,12 +27,20 @@ public class CultivationScreen extends Screen {
     protected void init() {
         int left = (width - 360) / 2;
         int top = (height - 238) / 2;
-        meditationButton = addButton(new Button(left + 24, top + 207, 145, 20,
-                new StringTextComponent(data.meditating ? "Завершить медитацию" : "Медитировать"),
+        nextPathButton = addButton(new Button(left + 14, top + 207, 70, 20,
+                new StringTextComponent("Далее"), b -> pathChoiceIndex = (pathChoiceIndex + 1) % 8));
+        choosePathButton = addButton(new Button(left + 87, top + 207, 75, 20,
+                new StringTextComponent("Выбрать"),
+                b -> CultivationNetwork.sendAction(CultivationActionPacket.CHOOSE_PATH_BASE + pathChoiceIndex)));
+        meditationButton = addButton(new Button(left + 168, top + 207, 91, 20,
+                new StringTextComponent(data.meditating ? "Стоп" : "Медитация"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.TOGGLE_MEDITATION)));
-        breakthroughButton = addButton(new Button(left + 191, top + 207, 145, 20,
-                new StringTextComponent("Начать прорыв"),
+        breakthroughButton = addButton(new Button(left + 265, top + 207, 82, 20,
+                new StringTextComponent("Прорыв"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.BREAKTHROUGH)));
+        for (int i = 0; i < 8; i++) {
+            if (CultivationPath.selectable(i).getId().equals(data.pathAffinity)) { pathChoiceIndex = i; break; }
+        }
     }
 
     private void drawPage(MatrixStack matrix, int x1, int y1, int x2, int y2) {
@@ -61,6 +73,13 @@ public class CultivationScreen extends Screen {
         }
         if (breakthroughButton != null) {
             breakthroughButton.active = !data.tribulationActive;
+        }
+        if (nextPathButton != null && choosePathButton != null) {
+            boolean pathChosen = data.primaryPath != null && !data.primaryPath.isEmpty();
+            nextPathButton.visible = !pathChosen;
+            choosePathButton.visible = !pathChosen;
+            nextPathButton.active = !pathChosen;
+            choosePathButton.active = !pathChosen;
             breakthroughButton.setMessage(new StringTextComponent(
                     data.tribulationActive ? "Небесное испытание..." : "Начать прорыв"));
         }
@@ -108,6 +127,8 @@ public class CultivationScreen extends Screen {
                 left + 22, top + 160, 0xFF49351F);
         drawString(matrix, font, "Повреждено: " + data.damagedMeridians,
                 left + 22, top + 175, 0xFF8A4134);
+        drawString(matrix, font, "Предрасположенность:", left + 22, top + 190, 0xFF624321);
+        drawString(matrix, font, CultivationPath.displayName(data.pathAffinity), left + 22, top + 202, 0xFF2F514A);
 
         // Правая страница — долголетие и состояние.
         drawString(matrix, font, "Продолжительность жизни",
@@ -122,8 +143,21 @@ public class CultivationScreen extends Screen {
                 data.lifetimeDays <= 365 ? 0xFF9C493C : 0xFF668A62);
         drawString(matrix, font, ageingDescription(),
                 left + 196, top + 94, data.lifetimeDays <= 3650 ? 0xFF8A4134 : 0xFF49351F);
-        drawString(matrix, font, "Состояние: " + (data.meditating ? "медитация" : "покой"),
-                left + 196, top + 115, 0xFF49351F);
+        drawString(matrix, font, "Основной путь:", left + 196, top + 115, 0xFF624321);
+        String mainPath = data.primaryPath == null || data.primaryPath.isEmpty()
+                ? "Ещё не избран" : CultivationPath.displayName(data.primaryPath);
+        drawString(matrix, font, mainPath, left + 196, top + 127, 0xFF2F514A);
+        drawString(matrix, font, "Доп. путь: " + (data.secondaryPath == null || data.secondaryPath.isEmpty()
+                ? "нет" : CultivationPath.displayName(data.secondaryPath)), left + 196, top + 143, 0xFF49351F);
+        drawString(matrix, font, "Мастерство: " + data.pathMastery + " / 1000", left + 196, top + 159, 0xFF49351F);
+        drawString(matrix, font, "Постижение Дао: " + data.daoInsight + " / 1000", left + 196, top + 173, 0xFF49351F);
+        if (data.primaryPath == null || data.primaryPath.isEmpty()) {
+            drawString(matrix, font, "Выбор: " + CultivationPath.selectable(pathChoiceIndex).getDisplayName(),
+                    left + 196, top + 190, 0xFF286D83);
+        } else {
+            drawString(matrix, font, "Состояние: " + (data.meditating ? "медитация" : "покой"),
+                    left + 196, top + 190, 0xFF49351F);
+        }
         drawString(matrix, font, "Техники:",
                 left + 196, top + 137, 0xFF624321);
         drawString(matrix, font, "Z — шаг облака",
