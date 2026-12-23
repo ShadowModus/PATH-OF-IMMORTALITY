@@ -71,8 +71,8 @@ jobs:
           if close_brace is None:
               raise SystemExit("Could not find the end of the toolchain block.")
 
-          line_start = source.rfind("\\n", 0, pos) + 1
-          line_end = source.find("\\n", close_brace)
+          line_start = source.rfind(chr(10), 0, pos) + 1
+          line_end = source.find(chr(10), close_brace)
           if line_end < 0:
               line_end = len(source)
           else:
