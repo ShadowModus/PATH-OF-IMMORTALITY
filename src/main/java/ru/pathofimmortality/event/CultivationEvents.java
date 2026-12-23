@@ -56,14 +56,23 @@ public class CultivationEvents {
                 net.minecraft.util.math.vector.Vector3d motion = player.getMotion();
                 boolean still = player.isAlive() && !player.isSprinting() && player.isOnGround()
                         && motion.x * motion.x + motion.z * motion.z < 0.0025D;
-                if (still) {
-                    int before = data.getQi();
-                    data.addQi(data.getMeditationGain());
-                    changed = data.getQi() != before;
-                } else {
+                if (!still) {
                     data.setMeditating(false);
                     player.sendStatusMessage(new StringTextComponent("§7Медитация прервана движением."), true);
                     changed = true;
+                } else if (data.getQi() >= data.getMaxQi()) {
+                    data.setMeditating(false);
+                    player.sendStatusMessage(new StringTextComponent("§bЗапас Ци достиг предела."), true);
+                    changed = true;
+                } else {
+                    int before = data.getQi();
+                    data.addQi(data.getMeditationGain());
+                    changed = data.getQi() != before;
+                    if (data.getQi() >= data.getMaxQi()) {
+                        data.setMeditating(false);
+                        player.sendStatusMessage(new StringTextComponent("§bЗапас Ци достиг предела."), true);
+                        changed = true;
+                    }
                 }
             }
 
@@ -130,7 +139,14 @@ public class CultivationEvents {
     public static void onPlayerHurt(LivingHurtEvent event) {
         if (event.getEntityLiving() instanceof PlayerEntity && !event.getEntityLiving().world.isRemote) {
             PlayerEntity player = (PlayerEntity) event.getEntityLiving();
-            player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> data.setMeditating(false));
+            player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> {
+                if (data.isMeditating()) {
+                    data.setMeditating(false);
+                    if (player instanceof ServerPlayerEntity) {
+                        CultivationNetwork.sync((ServerPlayerEntity) player, data);
+                    }
+                }
+            });
         }
     }
 
