@@ -40,6 +40,21 @@ public enum CultivationPath {
     public static CultivationPath selectable(int index) {
         return index < 0 || index >= 8 ? null : values()[index];
     }
+    /** 2 — особенно удачное сочетание, 1 — нейтральное, -1 — конфликт основ. */
+    public static int compatibility(String firstId, String secondId) {
+        if (firstId == null || secondId == null || firstId.equals(secondId)) return -1;
+        String a = firstId.compareTo(secondId) <= 0 ? firstId : secondId;
+        String b = firstId.compareTo(secondId) <= 0 ? secondId : firstId;
+        if (("elemental".equals(a) && "sword".equals(b))
+                || ("space_time".equals(a) && "sword".equals(b))
+                || ("body".equals(a) && "spirit".equals(b))
+                || ("alchemy".equals(a) && "formation".equals(b))) return 2;
+        if (("alchemy".equals(a) && "demonic".equals(b))
+                || ("demonic".equals(a) && "spirit".equals(b))
+                || ("demonic".equals(a) && "formation".equals(b))) return -1;
+        return 1;
+    }
+
     public static String displayName(String id) {
         CultivationPath path = byId(id);
         return path == null ? "Не определён" : path.displayName;
