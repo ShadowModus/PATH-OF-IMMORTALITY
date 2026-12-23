@@ -14,7 +14,7 @@ public class AncientGuardianRenderer extends MobRenderer<AncientGuardianEntity, 
             new ResourceLocation("pathofimmortality", "textures/entity/guardian_sword.png")
     };
     public AncientGuardianRenderer(EntityRendererManager manager) { super(manager, new AncientGuardianModel<>(), 0.65F); }
-    @Override public ResourceLocation getTextureLocation(AncientGuardianEntity entity) {
+    @Override public ResourceLocation getEntityTexture(AncientGuardianEntity entity) {
         return TEXTURES[Math.max(0, Math.min(3, entity.getGuardianVariant()))];
     }
 }
