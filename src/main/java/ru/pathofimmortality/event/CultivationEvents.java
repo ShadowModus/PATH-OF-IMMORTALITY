@@ -1,5 +1,6 @@
 package ru.pathofimmortality.event;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.effect.LightningBoltEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -26,7 +27,8 @@ public class CultivationEvents {
             new ResourceLocation(PathOfImmortality.MOD_ID, "cultivator_data");
 
     @SubscribeEvent
-    public static void attach(AttachCapabilitiesEvent<PlayerEntity> event) {
+    public static void attach(AttachCapabilitiesEvent<Entity> event) {
+        if (!(event.getObject() instanceof PlayerEntity)) return;
         CultivatorProvider provider = new CultivatorProvider();
         event.addCapability(KEY, provider);
         event.addListener(provider::invalidate);
@@ -52,8 +54,6 @@ public class CultivationEvents {
             data.tickDodgeCooldown();
             boolean changed = false;
 
-            // Meditation is server-authoritative. Do not require onGround:
-            // small steps, slabs and minor vertical settling must not cancel it.
             if (data.isMeditating() && player.ticksExisted % 20 == 0) {
                 net.minecraft.util.math.vector.Vector3d motion = player.getMotion();
                 boolean still = player.isAlive() && !player.isSprinting()
