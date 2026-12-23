@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import org.lwjgl.glfw.GLFW;
 import ru.pathofimmortality.PathOfImmortality;
-import ru.pathofimmortality.client.renderer.AncientGuardianRenderer;
+import net.minecraft.client.renderer.entity.ZombieRenderer;
 import ru.pathofimmortality.registry.ModEntities;
 
 /** Client-only registrations for Forge 1.16.5. */
@@ -40,7 +40,7 @@ public final class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             RenderingRegistry.registerEntityRenderingHandler(
-                    ModEntities.ANCIENT_GUARDIAN.get(), AncientGuardianRenderer::new);
+                    ModEntities.ANCIENT_GUARDIAN.get(), ZombieRenderer::new);
             ClientRegistry.registerKeyBinding(OPEN_CULTIVATION);
             ClientRegistry.registerKeyBinding(DODGE);
             ClientRegistry.registerKeyBinding(CLOUD_STEP);
