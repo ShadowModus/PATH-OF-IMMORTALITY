@@ -10,6 +10,7 @@ import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import org.apache.logging.log4j.LogManager;
 import org.lwjgl.glfw.GLFW;
 import ru.pathofimmortality.PathOfImmortality;
 import ru.pathofimmortality.client.renderer.AncientGuardianRenderer;
@@ -29,9 +30,12 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        // Рендереры регистрируем сразу, без отложенной очереди: этот метод потокобезопасен.
+        RenderingRegistry.registerEntityRenderingHandler(
+                ModEntities.ANCIENT_GUARDIAN.get(), AncientGuardianRenderer::new);
+        LogManager.getLogger().info("[pathofimmortality] Guardian renderer registered");
+
         event.enqueueWork(() -> {
-            RenderingRegistry.registerEntityRenderingHandler(
-                    ModEntities.ANCIENT_GUARDIAN.get(), AncientGuardianRenderer::new);
             ClientRegistry.registerKeyBinding(OPEN_CULTIVATION);
             ClientRegistry.registerKeyBinding(DODGE);
         });
