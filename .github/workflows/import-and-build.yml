@@ -78,10 +78,21 @@ jobs:
           else:
               line_end += 1
           updated = source[:line_start] + source[line_end:]
+
+          # ForgeGradle 5 needs an explicit mappings declaration.
+          if "mappings channel:" not in updated:
+              plugin_marker = "apply plugin: 'net.minecraftforge.gradle'"
+              plugin_pos = updated.find(plugin_marker)
+              if plugin_pos < 0:
+                  raise SystemExit("Cannot safely insert mappings: ForgeGradle plugin declaration was not found.")
+              insert_at = plugin_pos + len(plugin_marker)
+              mapping_block = "\\n\\nminecraft {\\n    mappings channel: 'official', version: '1.16.5'\\n}\\n"
+              updated = updated[:insert_at] + mapping_block + updated[insert_at:]
+
           path.write_text(updated, encoding="utf-8")
-          print("Removed the Java toolchain block; Java 8 runner and project source/target compatibility remain in effect.")
+          print("Removed the Java toolchain block and ensured official Minecraft 1.16.5 mappings are configured.")
           for number, line in enumerate(updated.splitlines(), 1):
-              if "toolchain" in line or "sourceCompatibility" in line or "targetCompatibility" in line:
+              if "toolchain" in line or "sourceCompatibility" in line or "targetCompatibility" in line or "mappings channel" in line:
                   print(f"{number}: {line}")
           PY
 
