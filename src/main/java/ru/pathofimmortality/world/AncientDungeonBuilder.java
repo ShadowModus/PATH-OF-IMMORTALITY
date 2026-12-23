@@ -17,6 +17,10 @@ import java.util.Random;
 
 /** Подземное наследие: библиотека, переходный зал и запечатанное святилище. */
 public final class AncientDungeonBuilder {
+    // Временный диагностический переключатель: false отключает только появление хранителей.
+    // После проверки вернуть true, не меняя остальную генерацию руин.
+    private static final boolean ENABLE_GUARDIAN_SPAWNING = false;
+
     private AncientDungeonBuilder() { }
 
     public static void build(ServerWorld world, BlockPos surface, String sectId) {
@@ -120,6 +124,8 @@ public final class AncientDungeonBuilder {
             chest.setInventorySlotContents(3, new ItemStack(Items.NETHER_STAR));
             chest.markDirty();
         }
+
+        if (!ENABLE_GUARDIAN_SPAWNING) return;
 
         // Уникальный босс с собственной геометрией, текстурой и боевыми умениями.
         // Повторная загрузка чанка или повтор генерации после прерывания не должна
