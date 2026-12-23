@@ -8,8 +8,8 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.common.MinecraftForge;
 import org.lwjgl.glfw.GLFW;
 import ru.pathofimmortality.PathOfImmortality;
 import ru.pathofimmortality.client.renderer.AncientGuardianRenderer;
@@ -18,7 +18,11 @@ import ru.pathofimmortality.network.CultivationActionPacket;
 import ru.pathofimmortality.network.CultivationNetwork;
 import ru.pathofimmortality.registry.ModEntities;
 
-@Mod.EventBusSubscriber(modid = PathOfImmortality.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+/**
+ * Client-only event wiring is installed explicitly from the mod constructor.
+ * This avoids relying on automatic nested @EventBusSubscriber discovery for
+ * the renderer registration on Forge 1.16.5.
+ */
 public final class ClientSetup {
     public static final KeyBinding OPEN_CULTIVATION = new KeyBinding(
             "key.pathofimmortality.cultivation", InputMappings.Type.KEYSYM,
@@ -29,8 +33,13 @@ public final class ClientSetup {
 
     private ClientSetup() { }
 
-    @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
+    public static void register() {
+        net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get()
+                .getModEventBus().addListener(ClientSetup::onClientSetup);
+        MinecraftForge.EVENT_BUS.addListener(ClientSetup::onKey);
+    }
+
+    private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             RenderingRegistry.registerEntityRenderingHandler(
                     ModEntities.ANCIENT_GUARDIAN.get(), AncientGuardianRenderer::new);
@@ -39,17 +48,14 @@ public final class ClientSetup {
         });
     }
 
-    @Mod.EventBusSubscriber(modid = PathOfImmortality.MOD_ID, value = Dist.CLIENT)
-    public static final class InputHandler {
-        @SubscribeEvent
-        public static void onKey(InputEvent.KeyInputEvent event) {
-            if (event.getAction() != GLFW.GLFW_PRESS) return;
-            if (OPEN_CULTIVATION.isPressed()) {
-                Minecraft.getInstance().displayGuiScreen(new CultivationScreen());
-            }
-            if (DODGE.isPressed()) {
-                CultivationNetwork.sendAction(CultivationActionPacket.DODGE);
-            }
+    @SubscribeEvent
+    public static void onKey(InputEvent.KeyInputEvent event) {
+        if (event.getAction() != GLFW.GLFW_PRESS) return;
+        if (OPEN_CULTIVATION.isPressed()) {
+            Minecraft.getInstance().displayGuiScreen(new CultivationScreen());
+        }
+        if (DODGE.isPressed()) {
+            CultivationNetwork.sendAction(CultivationActionPacket.DODGE);
         }
     }
 }
