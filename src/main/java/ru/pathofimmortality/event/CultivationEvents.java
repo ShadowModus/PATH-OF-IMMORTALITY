@@ -110,6 +110,7 @@ public class CultivationEvents {
                 } else {
                     int before = data.getQi();
                     data.addQi(data.getMeditationGain());
+                    if (player.ticksExisted % 100 == 0) data.recordMeditationPractice();
                     int gained = data.getQi() - before;
                     player.sendStatusMessage(new StringTextComponent(
                             "§bМедитация: +" + gained + " Ци §7(" + data.getQi() + "/" + data.getMaxQi() + ")"), true);
