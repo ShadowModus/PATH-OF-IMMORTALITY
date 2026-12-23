@@ -265,6 +265,8 @@ public class CultivatorData {
         } else {
             return false;
         }
+        if (!primaryPath.isEmpty()) addPathMastery(1);
+        addDaoInsight(1);
         return true;
     }
 
