@@ -27,10 +27,10 @@ public final class AncientRuinGenerator {
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!(event.getWorld() instanceof ServerWorld)) return;
         ServerWorld world = (ServerWorld) event.getWorld();
-        if (!world.getDimension().equals(World.OVERWORLD)) return;
+        if (!world.getDimensionKey().equals(World.OVERWORLD)) return;
         Chunk chunk = (Chunk) event.getChunk();
         AncientSectWorldData data = world.getSavedData().getOrCreate(
-                () -> AncientSectWorldData.createForWorld(world.getSeed(), world.getSharedSpawnPos()),
+                () -> AncientSectWorldData.createForWorld(world.getSeed(), world.getSpawnPoint()),
                 AncientSectWorldData.DATA_NAME);
         if (data == null) return;
 
@@ -58,7 +58,7 @@ public final class AncientRuinGenerator {
 
         // Площадка 11x11, полностью внутри чанка благодаря координатам центра.
         for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
-            BlockPos p = center.offset(dx, -1, dz);
+            BlockPos p = center.add(dx, -1, dz);
             world.setBlockState(p, floor, 2);
             if (Math.abs(dx) == 5 || Math.abs(dz) == 5) {
                 if (random.nextInt(100) < 68) world.setBlockState(p.up(), random.nextBoolean() ? cracked : mossy, 2);
@@ -68,11 +68,11 @@ public final class AncientRuinGenerator {
         // Разрушенные угловые колонны и остатки стен.
         for (int dx : new int[]{-5, 5}) for (int dz : new int[]{-5, 5}) {
             int height = 2 + random.nextInt(3);
-            for (int y = 0; y < height; y++) world.setBlockState(center.offset(dx, y, dz), y == height - 1 ? Blocks.CHISELED_STONE_BRICKS.getDefaultState() : floor, 2);
+            for (int y = 0; y < height; y++) world.setBlockState(center.add(dx, y, dz), y == height - 1 ? Blocks.CHISELED_STONE_BRICKS.getDefaultState() : floor, 2);
         }
         for (int i = -3; i <= 3; i++) {
-            if (random.nextBoolean()) world.setBlockState(center.offset(i, 0, -5), mossy, 2);
-            if (random.nextInt(3) == 0) world.setBlockState(center.offset(i, 0, 5), cracked, 2);
+            if (random.nextBoolean()) world.setBlockState(center.add(i, 0, -5), mossy, 2);
+            if (random.nextInt(3) == 0) world.setBlockState(center.add(i, 0, 5), cracked, 2);
         }
 
         // Центральный алтарь с узнаваемым цветом для каждой древней секты.
@@ -85,7 +85,7 @@ public final class AncientRuinGenerator {
         world.setBlockState(center.up(2), Blocks.LANTERN.getDefaultState(), 3);
 
         // Сундук наследия. Предметы — временная добыча-прототип до отдельной системы артефактов.
-        BlockPos chestPos = center.offset(2, 0, 2);
+        BlockPos chestPos = center.add(2, 0, 2);
         world.setBlockState(chestPos, Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, net.minecraft.util.Direction.NORTH), 3);
         if (world.getTileEntity(chestPos) instanceof ChestTileEntity) {
             ChestTileEntity chest = (ChestTileEntity) world.getTileEntity(chestPos);
@@ -96,9 +96,9 @@ public final class AncientRuinGenerator {
         }
 
         // Скрытая ниша под алтарём с дополнительной наградой.
-        BlockPos hidden = center.offset(-2, -2, 2);
-        world.setBlockState(center.offset(-2, 0, 2), Blocks.AIR.getDefaultState(), 3);
-        world.setBlockState(center.offset(-2, -1, 2), Blocks.AIR.getDefaultState(), 3);
+        BlockPos hidden = center.add(-2, -2, 2);
+        world.setBlockState(center.add(-2, 0, 2), Blocks.AIR.getDefaultState(), 3);
+        world.setBlockState(center.add(-2, -1, 2), Blocks.AIR.getDefaultState(), 3);
         world.setBlockState(hidden, Blocks.CHEST.getDefaultState(), 3);
         if (world.getTileEntity(hidden) instanceof ChestTileEntity) {
             ChestTileEntity chest = (ChestTileEntity) world.getTileEntity(hidden);
