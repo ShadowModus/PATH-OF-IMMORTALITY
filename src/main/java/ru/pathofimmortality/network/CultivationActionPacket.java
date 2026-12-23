@@ -90,8 +90,15 @@ public class CultivationActionPacket {
                         player.sendStatusMessage(new StringTextComponent("§7Рядом нет цели для духовной ладони."), true);
                     } else if (data.tryUseSpiritualPalm()) {
                         nearest.attackEntityFrom(DamageSource.causePlayerDamage(player), 7.0F);
-                        nearest.knockBack(player, 0.65F, player.getPosX() - nearest.getPosX(),
-                                player.getPosZ() - nearest.getPosZ());
+                        double pushX = nearest.getPosX() - player.getPosX();
+                        double pushZ = nearest.getPosZ() - player.getPosZ();
+                        double pushLength = Math.sqrt(pushX * pushX + pushZ * pushZ);
+                        if (pushLength > 0.0001D) {
+                            Vector3d targetMotion = nearest.getMotion();
+                            nearest.setMotion(targetMotion.add(pushX / pushLength * 0.65D,
+                                    0.18D, pushZ / pushLength * 0.65D));
+                            nearest.velocityChanged = true;
+                        }
                         ((ServerWorld) player.world).spawnParticle(ParticleTypes.CRIT,
                                 nearest.getPosX(), nearest.getPosY() + nearest.getHeight() * 0.5D,
                                 nearest.getPosZ(), 16, 0.35D, 0.35D, 0.35D, 0.15D);
