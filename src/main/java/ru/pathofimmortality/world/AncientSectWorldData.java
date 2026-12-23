@@ -13,7 +13,7 @@ import java.util.Random;
 /** Глобальная история древних сект. Хранится в данных главного мира. */
 public class AncientSectWorldData extends WorldSavedData {
     public static final String DATA_NAME = "pathofimmortality_ancient_sects";
-    private static final int DATA_VERSION = 1;
+    private static final int DATA_VERSION = 2;
     private final List<AncientSectRecord> sects = new ArrayList<>();
 
     public AncientSectWorldData() { super(DATA_NAME); }
@@ -105,8 +105,16 @@ public class AncientSectWorldData extends WorldSavedData {
     @Override
     public void read(CompoundNBT tag) {
         sects.clear();
+        int savedVersion = tag.getInt("DataVersion");
         ListNBT list = tag.getList("AncientSects", 10);
-        for (int i = 0; i < list.size(); i++) sects.add(AncientSectRecord.load(list.getCompound(i)));
+        for (int i = 0; i < list.size(); i++) {
+            AncientSectRecord sect = AncientSectRecord.load(list.getCompound(i));
+            // Версия 2 заменяет старые компактные руины крупными комплексами.
+            // Сбрасываем только флаг генерации, сохраняя координаты и историю секты.
+            if (savedVersion < 2) sect.generated = false;
+            sects.add(sect);
+        }
+        if (savedVersion < 2) markDirty();
     }
 
     /** Одна историческая организация и её наследие. */
