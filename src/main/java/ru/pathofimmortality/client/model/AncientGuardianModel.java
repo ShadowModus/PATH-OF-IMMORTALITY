@@ -44,6 +44,20 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
     private final ModelRenderer voidHaloLeft = new ModelRenderer(this, 112, 80);
     private final ModelRenderer voidHaloRight = new ModelRenderer(this, 112, 80);
     private final ModelRenderer swordBackplate = new ModelRenderer(this, 80, 112);
+    private final ModelRenderer jadePauldronLeft = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer jadePauldronRight = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer jadeTasselLeft = new ModelRenderer(this, 0, 96);
+    private final ModelRenderer jadeTasselRight = new ModelRenderer(this, 0, 96);
+    private final ModelRenderer thunderMantle = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer thunderSpireLeft = new ModelRenderer(this, 104, 0);
+    private final ModelRenderer thunderSpireRight = new ModelRenderer(this, 104, 0);
+    private final ModelRenderer voidHaloTop = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer voidHaloBottom = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer voidHaloSideLeft = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer voidHaloSideRight = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer swordSash = new ModelRenderer(this, 0, 96);
+    private final ModelRenderer swordPauldronLeft = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer swordPauldronRight = new ModelRenderer(this, 64, 36);
 
     public AncientGuardianModel() {
         textureWidth = 128;
@@ -141,6 +155,57 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         swordBackplate.addBox(-6, -8, 3, 12, 13, 2);
         swordBackplate.addBox(-2, -12, 3, 4, 5, 2);
         body.addChild(swordBackplate);
+
+        // Нефритовый хранитель: широкие лепестковые наплечники и парные подвесы.
+        jadePauldronLeft.addBox(-4, -4, -4, 8, 4, 8);
+        jadePauldronLeft.setRotationPoint(7, -3, 0);
+        jadePauldronRight.addBox(-4, -4, -4, 8, 4, 8);
+        jadePauldronRight.setRotationPoint(-7, -3, 0);
+        leftArm.addChild(jadePauldronLeft);
+        rightArm.addChild(jadePauldronRight);
+        jadeTasselLeft.addBox(-1, 0, 0, 2, 13, 1);
+        jadeTasselLeft.setRotationPoint(5, 5, -4);
+        jadeTasselRight.addBox(-1, 0, 0, 2, 13, 1);
+        jadeTasselRight.setRotationPoint(-5, 5, -4);
+        body.addChild(jadeTasselLeft);
+        body.addChild(jadeTasselRight);
+
+        // Грозовой хранитель: тяжёлый воротник и высокие рога-всплески.
+        thunderMantle.addBox(-8, -6, -4, 16, 4, 8);
+        body.addChild(thunderMantle);
+        thunderSpireLeft.addBox(-1, -9, -1, 3, 10, 3);
+        thunderSpireLeft.setRotationPoint(4, -7, 0);
+        thunderSpireLeft.rotateAngleZ = -0.22F;
+        thunderSpireRight.addBox(-2, -9, -1, 3, 10, 3);
+        thunderSpireRight.setRotationPoint(-4, -7, 0);
+        thunderSpireRight.rotateAngleZ = 0.22F;
+        head.addChild(thunderSpireLeft);
+        head.addChild(thunderSpireRight);
+
+        // Хранитель Пустоты: замкнутый сегментированный нимб за головой.
+        voidHaloTop.addBox(-7, -2, 0, 14, 3, 2);
+        voidHaloTop.setRotationPoint(0, -13, 5);
+        voidHaloBottom.addBox(-7, -1, 0, 14, 3, 2);
+        voidHaloBottom.setRotationPoint(0, 3, 5);
+        voidHaloSideLeft.addBox(-2, -6, 0, 3, 12, 2);
+        voidHaloSideLeft.setRotationPoint(7, -4, 5);
+        voidHaloSideRight.addBox(-1, -6, 0, 3, 12, 2);
+        voidHaloSideRight.setRotationPoint(-7, -4, 5);
+        head.addChild(voidHaloTop);
+        head.addChild(voidHaloBottom);
+        head.addChild(voidHaloSideLeft);
+        head.addChild(voidHaloSideRight);
+
+        // Мечник: длинная наплечная лента и массивные асимметричные наплечники.
+        swordSash.addBox(-6, -1, 3, 12, 15, 1);
+        swordSash.rotateAngleZ = -0.10F;
+        body.addChild(swordSash);
+        swordPauldronLeft.addBox(-4, -3, -4, 8, 5, 8);
+        swordPauldronLeft.setRotationPoint(7, -3, 0);
+        swordPauldronRight.addBox(-4, -3, -4, 8, 5, 8);
+        swordPauldronRight.setRotationPoint(-7, -3, 0);
+        leftArm.addChild(swordPauldronLeft);
+        rightArm.addChild(swordPauldronRight);
     }
 
     @Override
@@ -174,10 +239,29 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         voidHaloLeft.showModel = variant == AncientGuardianEntity.VOID;
         voidHaloRight.showModel = variant == AncientGuardianEntity.VOID;
         swordBackplate.showModel = variant == AncientGuardianEntity.SWORD;
+        jadePauldronLeft.showModel = variant == AncientGuardianEntity.JADE;
+        jadePauldronRight.showModel = variant == AncientGuardianEntity.JADE;
+        jadeTasselLeft.showModel = variant == AncientGuardianEntity.JADE;
+        jadeTasselRight.showModel = variant == AncientGuardianEntity.JADE;
+        thunderMantle.showModel = variant == AncientGuardianEntity.THUNDER;
+        thunderSpireLeft.showModel = variant == AncientGuardianEntity.THUNDER;
+        thunderSpireRight.showModel = variant == AncientGuardianEntity.THUNDER;
+        voidHaloTop.showModel = variant == AncientGuardianEntity.VOID;
+        voidHaloBottom.showModel = variant == AncientGuardianEntity.VOID;
+        voidHaloSideLeft.showModel = variant == AncientGuardianEntity.VOID;
+        voidHaloSideRight.showModel = variant == AncientGuardianEntity.VOID;
+        swordSash.showModel = variant == AncientGuardianEntity.SWORD;
+        swordPauldronLeft.showModel = variant == AncientGuardianEntity.SWORD;
+        swordPauldronRight.showModel = variant == AncientGuardianEntity.SWORD;
 
         voidCape.rotateAngleY = (float) Math.sin(age * 0.12F) * 0.08F;
         voidShardLeft.rotateAngleZ = (float) Math.sin(age * 0.11F) * 0.10F;
         voidShardRight.rotateAngleZ = -(float) Math.sin(age * 0.11F) * 0.10F;
+        jadeTasselLeft.rotateAngleZ = (float) Math.sin(age * 0.09F) * 0.045F;
+        jadeTasselRight.rotateAngleZ = -(float) Math.sin(age * 0.09F) * 0.045F;
+        swordSash.rotateAngleX = (float) Math.sin(age * 0.07F) * 0.035F;
+        voidHaloTop.rotateAngleZ = (float) Math.sin(age * 0.045F) * 0.025F;
+        voidHaloBottom.rotateAngleZ = -voidHaloTop.rotateAngleZ;
 
         if (entity instanceof AncientGuardianEntity) {
             int animation = ((AncientGuardianEntity) entity).getSkillAnimation();
