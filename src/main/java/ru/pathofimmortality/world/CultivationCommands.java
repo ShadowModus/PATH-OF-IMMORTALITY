@@ -42,12 +42,14 @@ public final class CultivationCommands {
                         double distance = Math.sqrt(player.getDistanceSq(
                                 pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D));
                         source.sendFeedback(new StringTextComponent("§b" + sect.name + " §7— X: "
-                                + pos.getX() + ", Z: " + pos.getZ() + " §8(примерно "
-                                + (int) distance + " блоков; " + (sect.isGenerated() ? "создано" : "ещё не создано")
+                                + pos.getX() + ", Y: " + pos.getY() + ", Z: " + pos.getZ() + " §8(примерно "
+                                + (int) distance + " блоков; " + (sect.isGenerated()
+                                ? "построено — указаны фактические координаты"
+                                : "ожидает генерации — координаты предварительные")
                                 + ")"), false);
                     }
                     source.sendFeedback(new StringTextComponent(
-                            "§7Руина появляется при первой загрузке чанка с указанными координатами."), false);
+                            "§7После постройки команда покажет точный центр владения. Если оно ещё не создано, подойди к предварительным координатам, чтобы запустить генерацию."), false);
                     return 1;
                 }))
                 .then(Commands.literal("qi").requires(source -> source.hasPermissionLevel(2))
