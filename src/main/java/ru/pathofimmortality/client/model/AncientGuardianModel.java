@@ -39,6 +39,11 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
     private final ModelRenderer voidShardRight = new ModelRenderer(this, 32, 96);
     private final ModelRenderer swordBlade = new ModelRenderer(this, 48, 96);
     private final ModelRenderer swordGuard = new ModelRenderer(this, 56, 96);
+    private final ModelRenderer jadeMantle = new ModelRenderer(this, 80, 96);
+    private final ModelRenderer thunderCrown = new ModelRenderer(this, 96, 96);
+    private final ModelRenderer voidHaloLeft = new ModelRenderer(this, 112, 80);
+    private final ModelRenderer voidHaloRight = new ModelRenderer(this, 112, 80);
+    private final ModelRenderer swordBackplate = new ModelRenderer(this, 80, 112);
 
     public AncientGuardianModel() {
         textureWidth = 128;
@@ -117,6 +122,25 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         swordGuard.addBox(-3, 10, -4, 6, 2, 2);
         rightArm.addChild(swordBlade);
         rightArm.addChild(swordGuard);
+
+        // Дополнительные объёмные регалии: нефритовый воротник, грозовой венец,
+        // парящие осколки нимба и широкая спинная пластина мечника.
+        jadeMantle.addBox(-8, -5, 2, 16, 3, 5);
+        jadeMantle.addBox(-6, -7, 3, 12, 2, 4);
+        body.addChild(jadeMantle);
+        thunderCrown.addBox(-6, -12, -2, 12, 2, 4);
+        thunderCrown.addBox(-4, -15, -1, 2, 4, 2);
+        thunderCrown.addBox(2, -15, -1, 2, 4, 2);
+        head.addChild(thunderCrown);
+        voidHaloLeft.addBox(-2, -3, -1, 4, 8, 2);
+        voidHaloLeft.setRotationPoint(8, -5, 2);
+        voidHaloRight.addBox(-2, -3, -1, 4, 8, 2);
+        voidHaloRight.setRotationPoint(-8, -5, 2);
+        body.addChild(voidHaloLeft);
+        body.addChild(voidHaloRight);
+        swordBackplate.addBox(-6, -8, 3, 12, 13, 2);
+        swordBackplate.addBox(-2, -12, 3, 4, 5, 2);
+        body.addChild(swordBackplate);
     }
 
     @Override
@@ -145,6 +169,11 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         faceGuard.showModel = variant == AncientGuardianEntity.SWORD;
         swordBlade.showModel = variant == AncientGuardianEntity.SWORD;
         swordGuard.showModel = variant == AncientGuardianEntity.SWORD;
+        jadeMantle.showModel = variant == AncientGuardianEntity.JADE;
+        thunderCrown.showModel = variant == AncientGuardianEntity.THUNDER;
+        voidHaloLeft.showModel = variant == AncientGuardianEntity.VOID;
+        voidHaloRight.showModel = variant == AncientGuardianEntity.VOID;
+        swordBackplate.showModel = variant == AncientGuardianEntity.SWORD;
 
         voidCape.rotateAngleY = (float) Math.sin(age * 0.12F) * 0.08F;
         voidShardLeft.rotateAngleZ = (float) Math.sin(age * 0.11F) * 0.10F;

@@ -72,11 +72,15 @@ public final class AncientRuinGenerator {
                 PENDING_RUINS.add(pending);
                 return;
             }
-            int surfaceY = pending.world.getHeight(
-                    Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
-            BlockPos center = new BlockPos(pos.getX(), surfaceY, pos.getZ());
+            BlockPos center = findDryBuildSite(pending.world, pos);
+            if (center == null) {
+                // Не строим владение в океане/озере или на непригодном склоне.
+                // Запрос останется в очереди и будет проверен снова, когда соседние чанки загрузятся.
+                PENDING_RUINS.add(pending);
+                return;
+            }
             buildRuin(pending.world, center, pending.sect.id);
-            if (surfaceY >= 52) AncientDungeonBuilder.build(pending.world, center, pending.sect.id);
+            if (center.getY() >= 52) AncientDungeonBuilder.build(pending.world, center, pending.sect.id);
             pending.sect.markGenerated();
             pending.data.markDirty();
         } finally {
@@ -88,6 +92,50 @@ public final class AncientRuinGenerator {
     public static void onServerStopped(FMLServerStoppedEvent event) {
         PENDING_RUINS.clear();
         PENDING_KEYS.clear();
+    }
+
+    /**
+     * Ищет ровную сухую площадку под комплекс 45x45. Проверяется не только
+     * центральный блок, но и вся площадь с шагом 4 блока, чтобы дворец не
+     * оказался наполовину в воде или на резком перепаде высот.
+     */
+    private static BlockPos findDryBuildSite(ServerWorld world, BlockPos origin) {
+        for (int radius = 0; radius <= 64; radius += 8) {
+            for (int dx = -radius; dx <= radius; dx += 8) {
+                for (int dz = -radius; dz <= radius; dz += 8) {
+                    if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    int x = origin.getX() + dx;
+                    int z = origin.getZ() + dz;
+                    BlockPos min = new BlockPos(x - 23, 0, z - 23);
+                    BlockPos max = new BlockPos(x + 23, 255, z + 23);
+                    if (!world.isAreaLoaded(min, max)) continue;
+
+                    int centerY = world.getHeight(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    int minY = centerY;
+                    int maxY = centerY;
+                    boolean suitable = true;
+                    for (int sx = -22; sx <= 22 && suitable; sx += 4) {
+                        for (int sz = -22; sz <= 22; sz += 4) {
+                            int y = world.getHeight(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+                                    x + sx, z + sz);
+                            BlockPos surface = new BlockPos(x + sx, y - 1, z + sz);
+                            BlockState state = world.getBlockState(surface);
+                            if (!state.getFluidState().isEmpty() || !state.isSolid()
+                                    || Math.abs(y - centerY) > 5) {
+                                suitable = false;
+                                break;
+                            }
+                            minY = Math.min(minY, y);
+                            maxY = Math.max(maxY, y);
+                        }
+                    }
+                    if (suitable && maxY - minY <= 5 && centerY > 50 && centerY < 220) {
+                        return new BlockPos(x, centerY, z);
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private static final class PendingRuin {
@@ -113,6 +161,8 @@ public final class AncientRuinGenerator {
         buildCourtyard(world, c, p, random);
         buildSectMonument(world, c, p);
         buildSurfaceTreasures(world, c, id, random);
+        buildHallInterior(world, c, p, id);
+        buildMemorialCourtyard(world, c, p);
     }
 
     private static void clearAndFoundation(ServerWorld w, BlockPos c, Palette p, Random r) {
@@ -315,6 +365,59 @@ public final class AncientRuinGenerator {
             }
         }
         w.setBlockState(c.add(0, 13, 0), p.lamp, 3);
+    }
+
+    /** Обставляет главный зал как древнее святилище, а не пустую коробку. */
+    private static void buildHallInterior(ServerWorld w, BlockPos c, Palette p, String id) {
+        int hz = -8;
+        // Центральный помост и трон/алтарь предка.
+        for (int y = 1; y <= 3; y++) {
+            int radius = 4 - y;
+            for (int x = -radius; x <= radius; x++) {
+                w.setBlockState(c.add(x, y, hz - 1), y == 3 ? p.core : p.trim, 2);
+            }
+        }
+        w.setBlockState(c.add(0, 4, hz - 1), p.lamp, 3);
+        // Ряды реликвариев и архивных ниш вдоль боковых стен.
+        for (int side : new int[]{-1, 1}) {
+            int x = side * 7;
+            for (int z : new int[]{-4, 0, 4}) {
+                w.setBlockState(c.add(x, 1, hz + z), Blocks.CHISELED_STONE_BRICKS.getDefaultState(), 2);
+                w.setBlockState(c.add(x, 2, hz + z), p.accent, 2);
+                w.setBlockState(c.add(x - side, 1, hz + z), Blocks.BOOKSHELF.getDefaultState(), 2);
+                w.setBlockState(c.add(x - side, 2, hz + z), Blocks.BOOKSHELF.getDefaultState(), 2);
+            }
+        }
+        // Подвесные светильники и декоративные балки под крышей.
+        for (int x : new int[]{-5, 5}) for (int z : new int[]{-4, 0, 4}) {
+            w.setBlockState(c.add(x, 7, hz + z), Blocks.CHAIN.getDefaultState(), 2);
+            w.setBlockState(c.add(x, 6, hz + z), p.lamp, 3);
+        }
+        // Ковровая церемониальная дорожка к алтарю.
+        for (int z = -5; z <= 5; z++) {
+            w.setBlockState(c.add(0, 1, hz + z), "heaven_thunder".equals(id)
+                    ? Blocks.RED_CARPET.getDefaultState() : Blocks.BLUE_CARPET.getDefaultState(), 2);
+        }
+    }
+
+    /** Добавляет памятные стелы и малые святилища во внутреннем дворе. */
+    private static void buildMemorialCourtyard(ServerWorld w, BlockPos c, Palette p) {
+        for (int side : new int[]{-1, 1}) {
+            int x = side * 11;
+            for (int z : new int[]{-1, 7, 15}) {
+                for (int y = 0; y <= 4; y++) {
+                    w.setBlockState(c.add(x, y, z), y == 4 ? p.accent : p.column, 2);
+                }
+                w.setBlockState(c.add(x, 5, z), p.lamp, 3);
+                w.setBlockState(c.add(x - side, 1, z), Blocks.CHISELED_STONE_BRICKS.getDefaultState(), 2);
+            }
+        }
+        // Низкие алтарные столы и реликвии в боковых павильонах.
+        for (int x : new int[]{-13, 13}) {
+            w.setBlockState(c.add(x, 1, -7), Blocks.LECTERN.getDefaultState(), 3);
+            w.setBlockState(c.add(x, 1, 9), Blocks.CAULDRON.getDefaultState(), 3);
+            w.setBlockState(c.add(x, 2, 9), p.core, 3);
+        }
     }
 
     private static void buildSurfaceTreasures(ServerWorld w, BlockPos c, String id, Random r) {

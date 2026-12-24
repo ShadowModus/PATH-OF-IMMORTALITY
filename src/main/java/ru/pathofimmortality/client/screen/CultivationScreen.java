@@ -50,6 +50,9 @@ public class CultivationScreen extends Screen {
         fill(matrix, x1 + 5, y2 - 6, x2 - 5, y2 - 5, 0xFFB88A42);
         fill(matrix, x1 + 5, y1 + 5, x1 + 6, y2 - 5, 0xFFB88A42);
         fill(matrix, x2 - 6, y1 + 5, x2 - 5, y2 - 5, 0xFFB88A42);
+        // Тонкая внутренняя линия и метки разделов создают ощущение старого манускрипта.
+        fill(matrix, x1 + 10, y1 + 18, x2 - 10, y1 + 19, 0xFFD8C39A);
+        fill(matrix, x1 + 10, y2 - 19, x2 - 10, y2 - 18, 0xFFD8C39A);
     }
 
     private String yearsAndDays(int days) {
@@ -111,7 +114,7 @@ public class CultivationScreen extends Screen {
                 left + 267, top + 22, 0xFF593B1D);
 
         // Левая страница — личность и развитие.
-        drawString(matrix, font, "Царство:", left + 22, top + 45, 0xFF624321);
+        font.drawStringWithShadow(matrix, "Царство:", left + 22, top + 45, 0xFF624321);
         drawString(matrix, font, data.realm, left + 22, top + 57, 0xFF2F514A);
         drawString(matrix, font, "Ступень: " + data.stage + " / 9",
                 left + 22, top + 76, 0xFF49351F);
