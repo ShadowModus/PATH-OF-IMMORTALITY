@@ -58,6 +58,15 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
     private final ModelRenderer swordSash = new ModelRenderer(this, 0, 96);
     private final ModelRenderer swordPauldronLeft = new ModelRenderer(this, 64, 36);
     private final ModelRenderer swordPauldronRight = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer jadeBackPetals = new ModelRenderer(this, 80, 96);
+    private final ModelRenderer jadeBackCore = new ModelRenderer(this, 96, 96);
+    private final ModelRenderer thunderChestSigil = new ModelRenderer(this, 96, 96);
+    private final ModelRenderer thunderArmSpikesLeft = new ModelRenderer(this, 104, 0);
+    private final ModelRenderer thunderArmSpikesRight = new ModelRenderer(this, 104, 0);
+    private final ModelRenderer voidOrbitShardTop = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer voidOrbitShardBottom = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer swordBackBlade = new ModelRenderer(this, 48, 96);
+    private final ModelRenderer swordBackGuard = new ModelRenderer(this, 56, 96);
 
     public AncientGuardianModel() {
         textureWidth = 128;
@@ -206,6 +215,38 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         swordPauldronRight.setRotationPoint(-7, -3, 0);
         leftArm.addChild(swordPauldronLeft);
         rightArm.addChild(swordPauldronRight);
+
+        // Нефритовый хранитель: веер из крупных каменных лепестков за спиной.
+        jadeBackPetals.addBox(-10, -7, 4, 20, 9, 2);
+        jadeBackPetals.addBox(-8, -11, 5, 16, 6, 2);
+        jadeBackPetals.addBox(-6, -14, 5, 12, 4, 2);
+        jadeBackCore.addBox(-2, -5, 6, 4, 5, 2);
+        body.addChild(jadeBackPetals);
+        body.addChild(jadeBackCore);
+
+        // Грозовой хранитель: нагрудная печать и шипы на внешней стороне рук.
+        thunderChestSigil.addBox(-3, -5, -5, 6, 7, 1);
+        body.addChild(thunderChestSigil);
+        thunderArmSpikesLeft.addBox(-4, -5, -2, 4, 7, 4);
+        thunderArmSpikesLeft.setRotationPoint(1, -2, 0);
+        thunderArmSpikesRight.addBox(0, -5, -2, 4, 7, 4);
+        thunderArmSpikesRight.setRotationPoint(-1, -2, 0);
+        leftArm.addChild(thunderArmSpikesLeft);
+        rightArm.addChild(thunderArmSpikesRight);
+
+        // Хранитель Пустоты: два дополнительных фрагмента, вращающихся вокруг нимба.
+        voidOrbitShardTop.addBox(-2, -2, -1, 4, 5, 3);
+        voidOrbitShardTop.setRotationPoint(0, -14, 5);
+        voidOrbitShardBottom.addBox(-2, -2, -1, 4, 5, 3);
+        voidOrbitShardBottom.setRotationPoint(0, 7, 5);
+        body.addChild(voidOrbitShardTop);
+        body.addChild(voidOrbitShardBottom);
+
+        // Мечник: длинный реликтовый клинок и гарда за спиной.
+        swordBackBlade.addBox(-1, -15, 5, 2, 21, 1);
+        swordBackGuard.addBox(-4, -5, 4, 8, 2, 3);
+        body.addChild(swordBackBlade);
+        body.addChild(swordBackGuard);
     }
 
     @Override
@@ -253,6 +294,15 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         swordSash.showModel = variant == AncientGuardianEntity.SWORD;
         swordPauldronLeft.showModel = variant == AncientGuardianEntity.SWORD;
         swordPauldronRight.showModel = variant == AncientGuardianEntity.SWORD;
+        jadeBackPetals.showModel = variant == AncientGuardianEntity.JADE;
+        jadeBackCore.showModel = variant == AncientGuardianEntity.JADE;
+        thunderChestSigil.showModel = variant == AncientGuardianEntity.THUNDER;
+        thunderArmSpikesLeft.showModel = variant == AncientGuardianEntity.THUNDER;
+        thunderArmSpikesRight.showModel = variant == AncientGuardianEntity.THUNDER;
+        voidOrbitShardTop.showModel = variant == AncientGuardianEntity.VOID;
+        voidOrbitShardBottom.showModel = variant == AncientGuardianEntity.VOID;
+        swordBackBlade.showModel = variant == AncientGuardianEntity.SWORD;
+        swordBackGuard.showModel = variant == AncientGuardianEntity.SWORD;
 
         voidCape.rotateAngleY = (float) Math.sin(age * 0.12F) * 0.08F;
         voidShardLeft.rotateAngleZ = (float) Math.sin(age * 0.11F) * 0.10F;
@@ -262,6 +312,13 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         swordSash.rotateAngleX = (float) Math.sin(age * 0.07F) * 0.035F;
         voidHaloTop.rotateAngleZ = (float) Math.sin(age * 0.045F) * 0.025F;
         voidHaloBottom.rotateAngleZ = -voidHaloTop.rotateAngleZ;
+        jadeBackPetals.rotateAngleZ = (float) Math.sin(age * 0.055F) * 0.025F;
+        jadeBackCore.rotateAngleY = (float) Math.sin(age * 0.08F) * 0.04F;
+        thunderArmSpikesLeft.rotateAngleZ = (float) Math.sin(age * 0.07F) * 0.025F;
+        thunderArmSpikesRight.rotateAngleZ = -(float) Math.sin(age * 0.07F) * 0.025F;
+        voidOrbitShardTop.rotateAngleY = age * 0.035F;
+        voidOrbitShardBottom.rotateAngleY = -age * 0.035F;
+        swordBackBlade.rotateAngleZ = (float) Math.sin(age * 0.045F) * 0.018F;
 
         if (entity instanceof AncientGuardianEntity) {
             int animation = ((AncientGuardianEntity) entity).getSkillAnimation();
