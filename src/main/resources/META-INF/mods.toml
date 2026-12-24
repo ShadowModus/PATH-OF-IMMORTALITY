@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="All Rights Reserved"
+[[mods]]
+modId="pathofimmortality"
+version="0.1.0-alpha"
+displayName="Путь Бессмертного"
+authors="Path of Immortality Team"
+description='''Большой мод о культивации в духе китайских дунхуа.'''
+[[dependencies.pathofimmortality]]
+modId="forge"
+mandatory=true
+versionRange="[36.2.39,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.pathofimmortality]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5,1.17)"
+ordering="NONE"
+side="BOTH"

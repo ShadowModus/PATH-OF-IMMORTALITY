@@ -1,0 +1,16 @@
+{
+  "item.pathofimmortality.spirit_stone": "Духовный камень",
+  "item.pathofimmortality.qi_pill": "Пилюля сбора Ци",
+  "item.pathofimmortality.meridian_pill": "Пилюля восстановления меридианов",
+  "entity.pathofimmortality.ancient_guardian": "Древний хранитель",
+  "entity.pathofimmortality.guardian_jade": "Страж Нефритового Лотоса",
+  "entity.pathofimmortality.guardian_thunder": "Громовой хранитель",
+  "entity.pathofimmortality.guardian_void": "Страж Пустоты",
+  "entity.pathofimmortality.guardian_sword": "Древний мечник",
+  "key.pathofimmortality.cultivation": "Открыть окно культивации",
+  "key.pathofimmortality.dodge": "Уворот (назад)",
+  "key.pathofimmortality.cloud_step": "Шаг облачного ветра",
+  "key.pathofimmortality.spiritual_palm": "Удар духовной ладони",
+  "key.pathofimmortality.qi_shield": "Щит Ци",
+  "key.categories.pathofimmortality": "Путь Бессмертного"
+}
