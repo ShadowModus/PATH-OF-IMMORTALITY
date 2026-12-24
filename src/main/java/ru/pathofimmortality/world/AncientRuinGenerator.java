@@ -65,6 +65,10 @@ public final class AncientRuinGenerator {
         if (pending == null) return;
         try {
             if (pending.sect.isGenerated()) return;
+            if (pending.retryCooldown-- > 0) {
+                PENDING_RUINS.add(pending);
+                return;
+            }
             BlockPos pos = pending.sect.getPosition();
             // Владение занимает примерно 45x45 блоков. Не трогаем соседние чанки,
             // пока они не загружены естественным образом игроком/сервером.
@@ -76,6 +80,7 @@ public final class AncientRuinGenerator {
             if (center == null) {
                 // Не строим владение в океане/озере или на непригодном склоне.
                 // Запрос останется в очереди и будет проверен снова, когда соседние чанки загрузятся.
+                pending.retryCooldown = 100;
                 PENDING_RUINS.add(pending);
                 return;
             }
@@ -143,6 +148,7 @@ public final class AncientRuinGenerator {
         private final AncientSectWorldData data;
         private final AncientSectWorldData.AncientSectRecord sect;
         private final String key;
+        private int retryCooldown = 0;
         private PendingRuin(ServerWorld world, AncientSectWorldData data,
                             AncientSectWorldData.AncientSectRecord sect, String key) {
             this.world = world; this.data = data; this.sect = sect; this.key = key;
