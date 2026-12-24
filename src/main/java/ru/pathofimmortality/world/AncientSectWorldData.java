@@ -122,7 +122,7 @@ public class AncientSectWorldData extends WorldSavedData {
         public final String id, name, founder, founderRealm, status, era, history;
         public final String legacyName, lostTechnique, landmark;
         public int x, z;
-        public final int y;
+        public int y;
         private boolean discovered;
         private boolean generated;
 
@@ -151,6 +151,11 @@ public class AncientSectWorldData extends WorldSavedData {
 
         public boolean isDiscovered() { return discovered; }
         public boolean isGenerated() { return generated; }
+        public void setGeneratedPosition(BlockPos position) {
+            this.x = position.getX();
+            this.y = position.getY();
+            this.z = position.getZ();
+        }
         public void markGenerated() { generated = true; }
         public BlockPos getPosition() { return new BlockPos(x, y, z); }
 
