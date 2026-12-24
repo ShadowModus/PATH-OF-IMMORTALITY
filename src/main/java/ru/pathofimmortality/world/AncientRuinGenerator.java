@@ -87,6 +87,9 @@ public final class AncientRuinGenerator {
             }
             buildRuin(pending.world, center, pending.sect.id);
             if (center.getY() >= 52) AncientDungeonBuilder.build(pending.world, center, pending.sect.id);
+            // Сохраняем фактический центр после поиска сухой площадки:
+            // команда /poi ruins должна вести именно к готовой постройке.
+            pending.sect.setGeneratedPosition(center);
             pending.sect.markGenerated();
             pending.data.markDirty();
         } finally {
