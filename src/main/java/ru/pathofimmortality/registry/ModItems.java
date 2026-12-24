@@ -29,17 +29,17 @@ public class ModItems {
     /** Длинное оружие для культиваторов, предпочитающих держать противника на расстоянии. */
     public static final RegistryObject<Item> JADE_CLOUD_SPEAR = ITEMS.register("jade_cloud_spear",
             () -> new SwordItem(createTier(920, 7.0F, 3.5F, 2, 16),
-                    1.5F, -2.8F, new Item.Properties().group(ItemGroup.COMBAT).maxStackSize(1)));
+                    2, -2.8F, new Item.Properties().group(ItemGroup.COMBAT).maxStackSize(1)));
 
     /** Лёгкое оружие Пути Духа: веер с нефритовыми рёбрами. */
     public static final RegistryObject<Item> JADE_SPIRIT_FAN = ITEMS.register("jade_spirit_fan",
             () -> new SwordItem(createTier(620, 6.0F, 2.0F, 1, 22),
-                    0.5F, -1.8F, new Item.Properties().group(ItemGroup.COMBAT).maxStackSize(1)));
+                    1, -1.8F, new Item.Properties().group(ItemGroup.COMBAT).maxStackSize(1)));
 
     /** Посох для практиков духовных искусств и поддерживающих техник. */
     public static final RegistryObject<Item> CELESTIAL_QI_STAFF = ITEMS.register("celestial_qi_staff",
             () -> new SwordItem(createTier(700, 7.0F, 2.5F, 1, 20),
-                    0.5F, -2.2F, new Item.Properties().group(ItemGroup.COMBAT).maxStackSize(1)));
+                    1, -2.2F, new Item.Properties().group(ItemGroup.COMBAT).maxStackSize(1)));
 
     private static IItemTier createTier(final int durability, final float efficiency,
                                         final float damage, final int harvest, final int enchantability) {
