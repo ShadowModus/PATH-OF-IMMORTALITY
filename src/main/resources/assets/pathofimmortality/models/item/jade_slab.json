@@ -1,1 +1,1 @@
-{"parent":"pathofimmortality:block/jade_slab"}
+{"parent":"block/slab","textures":{"bottom":"pathofimmortality:block/jade_slab","top":"pathofimmortality:block/jade_slab","side":"pathofimmortality:block/jade_slab"}}
