@@ -13,7 +13,7 @@ import ru.pathofimmortality.network.CultivationSyncPacket;
 public class CultivationScreen extends Screen {
     private static volatile CultivationSyncPacket data = new CultivationSyncPacket(
             "Смертный", 1, 0, 100, 36500, 36500, 0,
-            "Обычный духовный корень", 1, 0, false, false, 0, 0, "sword", "", "", 0, 0);
+            "Обычный духовный корень", 1, 0, false, false, 0, 0, "sword", "", "", 0, 0, "");
     private Button meditationButton;
     private Button breakthroughButton;
     private Button nextPathButton;
@@ -161,6 +161,11 @@ public class CultivationScreen extends Screen {
         String secondary = data.secondaryPath == null || data.secondaryPath.isEmpty()
                 ? "Не открыт" : CultivationPath.displayName(data.secondaryPath);
         fit(m, "Второй путь: " + secondary, rx, y + 174, 150, 0xFF3D3020);
+        CultivationPath hiddenPath = CultivationPath.firstUnlockedHidden(data.unlockedPaths);
+        if (hiddenPath != null) {
+            fit(m, "Наследие открыло:", rx, y + 221, 150, 0xFF8A6536);
+            fit(m, hiddenPath.getDisplayName(), rx, y + 233, 150, 0xFF7652A0);
+        }
         fit(m, "Мастерство: " + data.pathMastery + " / 1000", rx, y + 190, 150, 0xFF3D3020);
 
         // Нижняя строка страницы остаётся свободной: выбор пути и испытание

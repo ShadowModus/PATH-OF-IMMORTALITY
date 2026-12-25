@@ -25,6 +25,6 @@ public final class CultivationNetwork {
                 d.getLifetimeDays(), d.getMaxLifetimeDays(), d.getLifetimeTickProgress(),
                 d.getSpiritualRoot(), d.getOpenMeridians(), d.getDamagedMeridians(),
                 d.isMeditating(), d.isTribulationActive(), d.getTribulationTicks(), d.getTribulationStrikes(),
-                d.getPathAffinity(), d.getPrimaryPath(), d.getSecondaryPath(), d.getPathMastery(), d.getDaoInsight()));
+                d.getPathAffinity(), d.getPrimaryPath(), d.getSecondaryPath(), d.getPathMastery(), d.getDaoInsight(), d.getUnlockedPaths()));
     }
 }

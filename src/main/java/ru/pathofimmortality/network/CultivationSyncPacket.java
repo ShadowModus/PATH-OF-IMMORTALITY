@@ -7,7 +7,7 @@ import net.minecraftforge.fml.DistExecutor;
 import java.util.function.Supplier;
 
 public class CultivationSyncPacket {
-    public final String realm, root, pathAffinity, primaryPath, secondaryPath;
+    public final String realm, root, pathAffinity, primaryPath, secondaryPath, unlockedPaths;
     public final int stage, qi, maxQi, lifetimeDays, maxLifetimeDays, lifetimeTickProgress, openMeridians, damagedMeridians;
     public final boolean meditating, tribulationActive;
     public final int tribulationTicks, tribulationStrikes, pathMastery, daoInsight;
@@ -15,7 +15,7 @@ public class CultivationSyncPacket {
     public CultivationSyncPacket(String realm, int stage, int qi, int maxQi, int lifetimeDays,
             int maxLifetimeDays, int lifetimeTickProgress, String root, int open, int damaged,
             boolean meditating, boolean tribulationActive, int tribulationTicks, int tribulationStrikes,
-            String pathAffinity, String primaryPath, String secondaryPath, int pathMastery, int daoInsight) {
+            String pathAffinity, String primaryPath, String secondaryPath, int pathMastery, int daoInsight, String unlockedPaths) {
         this.realm = realm;
         this.stage = stage;
         this.qi = qi;
@@ -35,6 +35,7 @@ public class CultivationSyncPacket {
         this.secondaryPath = secondaryPath;
         this.pathMastery = pathMastery;
         this.daoInsight = daoInsight;
+        this.unlockedPaths = unlockedPaths == null ? "" : unlockedPaths;
     }
 
     public static void encode(CultivationSyncPacket p, PacketBuffer b) {
@@ -57,13 +58,14 @@ public class CultivationSyncPacket {
         b.writeString(p.secondaryPath);
         b.writeInt(p.pathMastery);
         b.writeInt(p.daoInsight);
+        b.writeString(p.unlockedPaths);
     }
 
     public static CultivationSyncPacket decode(PacketBuffer b) {
         return new CultivationSyncPacket(b.readString(128), b.readInt(), b.readInt(), b.readInt(),
                 b.readInt(), b.readInt(), b.readInt(), b.readString(128), b.readInt(), b.readInt(),
                 b.readBoolean(), b.readBoolean(), b.readInt(), b.readInt(),
-                b.readString(64), b.readString(64), b.readString(64), b.readInt(), b.readInt());
+                b.readString(64), b.readString(64), b.readString(64), b.readInt(), b.readInt(), b.readString(256));
     }
 
     public static void handle(CultivationSyncPacket p, Supplier<NetworkEvent.Context> ctx) {

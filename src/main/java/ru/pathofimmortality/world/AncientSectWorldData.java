@@ -151,7 +151,7 @@ public class AncientSectWorldData extends WorldSavedData {
             if (savedVersion < 3) sect.generated = false;
             sects.add(sect);
         }
-        if (savedVersion < 3) markDirty();
+        if (savedVersion < DATA_VERSION) markDirty();
     }
 
     /** Одна историческая организация и её наследие. */

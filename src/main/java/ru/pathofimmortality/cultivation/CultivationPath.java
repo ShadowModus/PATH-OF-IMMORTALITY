@@ -40,6 +40,15 @@ public enum CultivationPath {
     public static CultivationPath selectable(int index) {
         return index < 0 || index >= 8 ? null : values()[index];
     }
+
+    /** Первое открытое скрытое направление, чтобы показать его в летописи. */
+    public static CultivationPath firstUnlockedHidden(String unlockedPaths) {
+        if (unlockedPaths == null || unlockedPaths.isEmpty()) return null;
+        for (CultivationPath path : values()) {
+            if (path.isHidden() && ("," + unlockedPaths + ",").contains("," + path.getId() + ",")) return path;
+        }
+        return null;
+    }
     /** 2 — особенно удачное сочетание, 1 — нейтральное, -1 — конфликт основ. */
     public static int compatibility(String firstId, String secondId) {
         if (firstId == null || secondId == null || firstId.equals(secondId)) return -1;

@@ -48,6 +48,7 @@ public class CultivatorData {
     public String getSecondaryPath() { return secondaryPath; }
     public int getPathMastery() { return pathMastery; }
     public int getDaoInsight() { return daoInsight; }
+    public String getUnlockedPaths() { return unlockedPaths; }
     public boolean hasPrimaryPath() { return !primaryPath.isEmpty(); }
 
     public boolean isPathUnlocked(String id) {

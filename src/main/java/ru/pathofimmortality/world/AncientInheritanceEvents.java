@@ -119,7 +119,10 @@ public final class AncientInheritanceEvents {
             ItemEntity dropped = new ItemEntity(world, player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), relic);
             world.addEntity(dropped);
         }
+        final String hiddenPath = hiddenPathFor(sect.id);
+        final boolean[] pathUnlocked = new boolean[]{false};
         player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(cultivator -> {
+            pathUnlocked[0] = cultivator.unlockHiddenPath(hiddenPath);
             cultivator.addDaoInsight(120);
             cultivator.addPathMastery(80);
             CultivationNetwork.sync(player, cultivator);
@@ -130,8 +133,11 @@ public final class AncientInheritanceEvents {
         world.spawnParticle(ParticleTypes.ENCHANT, altar.getX() + 0.5D, altar.getY() + 1.0D,
                 altar.getZ() + 0.5D, 64, 1.2D, 1.0D, 1.2D, 0.8D);
         world.playSound(null, altar, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.BLOCKS, 1.0F, 0.75F);
+        String pathMessage = pathUnlocked[0]
+                ? " §dОткрыт скрытый путь: " + ru.pathofimmortality.cultivation.CultivationPath.displayName(hiddenPath) + "."
+                : "";
         player.sendStatusMessage(new StringTextComponent("§6Память предка пробудилась! Вы получили реликвию: " + relic.getDisplayName().getString()
-                + ". §b+120 прозрения Дао, +80 мастерства пути."), false);
+                + ". §b+120 прозрения Дао, +80 мастерства пути." + pathMessage), false);
     }
 
     private static ItemStack createRelic(String id) {
@@ -153,6 +159,13 @@ public final class AncientInheritanceEvents {
         ItemStack stack = new ItemStack(ModItems.AZURE_WIND_SWORD.get());
         stack.setDisplayName(new StringTextComponent("Наследие Лазурного Клинка"));
         return stack;
+    }
+
+    private static String hiddenPathFor(String id) {
+        if ("jade_lotus".equals(id)) return "life_death";
+        if ("heaven_thunder".equals(id)) return "heavenly_thunder";
+        if ("void_keepers".equals(id)) return "void";
+        return "causality";
     }
 
     private static int[] sequenceFor(String id) {
