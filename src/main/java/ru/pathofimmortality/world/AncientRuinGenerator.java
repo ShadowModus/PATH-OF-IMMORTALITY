@@ -227,17 +227,207 @@ public final class AncientRuinGenerator {
         Palette p = Palette.forSect(id);
         clearAndFoundation(world, c, p, random);
         buildFoundationSupports(world, c, p);
-        buildOuterWall(world, c, p, random);
-        buildMainHall(world, c, p);
-        buildSidePavilions(world, c, p);
-        buildGateAndProcessionalRoad(world, c, p);
-        buildCornerPagodas(world, c, p);
-        buildCourtyard(world, c, p, random);
-        buildSectIdentityFeature(world, c, p, id);
-        buildSectMonument(world, c, p);
+        // У четырёх сект теперь разные основные планы и силуэты.
+        // Старый общий дворец с четырьмя одинаковыми пагодами больше не используется.
+        if ("jade_lotus".equals(id)) {
+            buildJadeLotusEstate(world, c, p, random);
+        } else if ("heaven_thunder".equals(id)) {
+            buildThunderFortress(world, c, p, random);
+        } else if ("void_keepers".equals(id)) {
+            buildVoidSanctum(world, c, p, random);
+        } else {
+            buildAzureSwordCitadel(world, c, p, random);
+        }
         buildSurfaceTreasures(world, c, id, random);
-        buildHallInterior(world, c, p, id);
-        buildMemorialCourtyard(world, c, p);
+    }
+
+    // Дворец Нефритового Лотоса: асимметричные водные дворы, два крыла и
+    // центральный павильон с приподнятой многоярусной крышей.
+    private static void buildJadeLotusEstate(ServerWorld w, BlockPos c, Palette p, Random r) {
+        terrace(w,c,p,19);
+        for(int side:new int[]{-1,1}) {
+            int x=side*11;
+            pavilion(w,c.add(x,0,-7),p,true);
+            for(int z=-15;z<=15;z++) {
+                if(z%3==0) w.setBlockState(c.add(x,0,z),p.trim,2);
+            }
+            // Арочные мостики и водные каналы.
+            for(int z=-3;z<=10;z++) for(int dx=-2;dx<=2;dx++) {
+                boolean edge=Math.abs(dx)==2;
+                w.setBlockState(c.add(x+dx,0,z),edge?p.trim:Blocks.WATER.getDefaultState(),2);
+            }
+            for(int z=-2;z<=9;z++) w.setBlockState(c.add(x,1,z),p.roof,2);
+            pagoda(w,c.add(x,0,14),p);
+        }
+        pavilion(w,c.add(0,0,-8),p,false);
+        roofTier(w,c.add(0,7,-8),12,9,p);
+        roofTier(w,c.add(0,9,-8),9,7,p);
+        roofTier(w,c.add(0,11,-8),6,5,p);
+        for(int x=-7;x<=7;x+=2) {
+            w.setBlockState(c.add(x,1,1),p.column,2);
+            w.setBlockState(c.add(x,1,2),p.trim,2);
+        }
+        // Сад каменных лотосов.
+        for(int x:new int[]{-16,-8,8,16}) for(int z:new int[]{-16,16}) {
+            w.setBlockState(c.add(x,0,z),p.trim,2);
+            w.setBlockState(c.add(x,1,z),p.core,3);
+            for(int y=2;y<=4;y++) w.setBlockState(c.add(x,y,z),y==4?p.accent:p.column,2);
+        }
+        brokenRuins(w,c,p,r,18);
+    }
+
+    // Храм Небесного Грома: массивная крепость с высокой центральной башней,
+    // двумя боковыми башнями и укреплённым входом.
+    private static void buildThunderFortress(ServerWorld w, BlockPos c, Palette p, Random r) {
+        terrace(w,c,p,19);
+        fortressWing(w,c.add(-10,0,-8),p);
+        fortressWing(w,c.add(10,0,-8),p);
+        for(int x=-7;x<=7;x++) for(int z=-8;z<=8;z++) {
+            w.setBlockState(c.add(x,0,z),p.floor,2);
+            for(int y=1;y<=8;y++) {
+                boolean perimeter=Math.abs(x)==7||Math.abs(z)==8;
+                if(perimeter && !(z==8&&Math.abs(x)<=2))
+                    w.setBlockState(c.add(x,y,z),y==8?p.accent:p.wall,2);
+                else w.setBlockState(c.add(x,y,z),Blocks.AIR.getDefaultState(),2);
+            }
+        }
+        for(int y=8;y<=20;y++) {
+            int radius=y<13?5:y<17?3:2;
+            for(int x=-radius;x<=radius;x++) for(int z=-radius;z<=radius;z++)
+                if(Math.abs(x)==radius||Math.abs(z)==radius)
+                    w.setBlockState(c.add(x,y,z-8),y%4==0?p.accent:p.column,2);
+        }
+        roofTier(w,c.add(0,12,-8),8,9,p);
+        roofTier(w,c.add(0,16,-8),6,7,p);
+        roofTier(w,c.add(0,20,-8),4,5,p);
+        for(int x:new int[]{-16,16}) for(int z:new int[]{-15,15}) {
+            for(int y=0;y<=13;y++) {
+                int rad=y<7?3:2;
+                for(int dx=-rad;dx<=rad;dx++) for(int dz=-rad;dz<=rad;dz++)
+                    if(Math.abs(dx)==rad||Math.abs(dz)==rad)
+                        w.setBlockState(c.add(x+dx,y,z+dz),y%4==0?p.accent:p.column,2);
+            }
+            roofTier(w,c.add(x,14,z),4,4,p);
+        }
+        for(int x=-5;x<=5;x++) {
+            w.setBlockState(c.add(x,0,19),p.trim,2);
+            for(int y=1;y<=9;y++) if(Math.abs(x)>=4)
+                w.setBlockState(c.add(x,y,19),y==9?p.accent:p.column,2);
+        }
+        brokenRuins(w,c,p,r,14);
+    }
+
+    // Орден Хранителей Пустоты: разомкнутые кольца, четыре изолированных
+    // обелиска и центральный открытый святилищный колодец вместо дворца.
+    private static void buildVoidSanctum(ServerWorld w, BlockPos c, Palette p, Random r) {
+        terrace(w,c,p,19);
+        for(int ring=0;ring<2;ring++) {
+            int radius=ring==0?8:15;
+            for(int a=0;a<32;a++) {
+                if((a+ring*3)%11==0) continue;
+                double angle=a*Math.PI/16.0D;
+                int x=(int)Math.round(Math.cos(angle)*radius);
+                int z=(int)Math.round(Math.sin(angle)*radius);
+                w.setBlockState(c.add(x,ring==0?1:0,z),p.trim,2);
+                if(a%4==0) w.setBlockState(c.add(x,ring==0?2:1,z),p.accent,2);
+            }
+        }
+        for(int x:new int[]{-12,12}) for(int z:new int[]{-12,12}) {
+            for(int y=0;y<=15;y++) {
+                int radius=y<8?2:1;
+                for(int dx=-radius;dx<=radius;dx++) for(int dz=-radius;dz<=radius;dz++)
+                    if(Math.abs(dx)==radius||Math.abs(dz)==radius)
+                        w.setBlockState(c.add(x+dx,y,z+dz),y%5==0?p.accent:p.column,2);
+            }
+            w.setBlockState(c.add(x,16,z),p.lamp,3);
+        }
+        // Плавающие на разных высотах фрагменты удерживаются тонкими опорами.
+        for(int i=0;i<7;i++) {
+            int x=-12+i*4,z=(i%2==0?-17:17),y=5+(i%3)*3;
+            for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++)
+                if(Math.abs(dx)+Math.abs(dz)<=3)
+                    w.setBlockState(c.add(x+dx,y,z+dz),((dx+dz)&1)==0?p.weathered:p.trim,2);
+            w.setBlockState(c.add(x,y+1,z),p.core,3);
+        }
+        w.setBlockState(c.add(0,1,0),p.core,3);
+        for(int y=2;y<=8;y++) w.setBlockState(c.add(0,y,0),y==8?p.lamp:p.column,3);
+        brokenRuins(w,c,p,r,22);
+    }
+
+    // Секта Лазурного Меча: горная цитадель с длинной лестницей,
+    // двумя тренировочными дворами и центральным залом на высокой платформе.
+    private static void buildAzureSwordCitadel(ServerWorld w, BlockPos c, Palette p, Random r) {
+        terrace(w,c,p,19);
+        for(int x=-8;x<=8;x++) for(int z=-8;z<=8;z++) {
+            w.setBlockState(c.add(x,0,z),p.floor,2);
+            boolean wall=Math.abs(x)==8||Math.abs(z)==8;
+            for(int y=1;y<=7;y++) {
+                if(wall && !(z==8&&Math.abs(x)<=2))
+                    w.setBlockState(c.add(x,y,z),y==7?p.accent:p.wall,2);
+                else w.setBlockState(c.add(x,y,z),Blocks.AIR.getDefaultState(),2);
+            }
+        }
+        for(int y=7;y<=13;y++) {
+            int rad=10-y/2;
+            for(int x=-rad;x<=rad;x++) for(int z=-rad;z<=rad;z++)
+                if(Math.abs(x)==rad||Math.abs(z)==rad)
+                    w.setBlockState(c.add(x,y,z-8),y%3==0?p.accent:p.column,2);
+        }
+        roofTier(w,c.add(0,8,-8),12,11,p);
+        roofTier(w,c.add(0,10,-8),10,9,p);
+        roofTier(w,c.add(0,12,-8),7,7,p);
+        // Два тренировочных двора с рядами каменных стоек-мечей.
+        for(int side:new int[]{-1,1}) {
+            int cx=side*13;
+            for(int x=-4;x<=4;x++) for(int z=-5;z<=5;z++)
+                w.setBlockState(c.add(cx+x,0,z+8),p.floor,2);
+            for(int x:new int[]{-3,0,3}) {
+                for(int y=1;y<=5;y++)
+                    w.setBlockState(c.add(cx+x,y,8),y==5?p.accent:p.column,2);
+                w.setBlockState(c.add(cx+x,6,8),Blocks.IRON_BARS.getDefaultState(),2);
+            }
+            for(int z:new int[]{3,13}) {
+                for(int y=1;y<=4;y++) w.setBlockState(c.add(cx,y,z),y==4?p.accent:p.column,2);
+            }
+        }
+        // Длинная ступенчатая дорога к горной цитадели.
+        for(int z=18;z<=22;z++) for(int x=-4;x<=4;x++)
+            w.setBlockState(c.add(x,0,z),p.trim,2);
+        for(int step=0;step<7;step++) for(int x=-3;x<=3;x++)
+            w.setBlockState(c.add(x,step,18+step),p.stair,2);
+        brokenRuins(w,c,p,r,20);
+    }
+
+    private static void terrace(ServerWorld w,BlockPos c,Palette p,int radius) {
+        for(int x=-radius;x<=radius;x++) for(int z=-radius;z<=radius;z++) {
+            if(Math.abs(x)+Math.abs(z)>radius*2-3) continue;
+            w.setBlockState(c.add(x,-1,z),p.floor,2);
+        }
+        for(int x=-radius;x<=radius;x+=2) for(int z:new int[]{-radius,radius})
+            w.setBlockState(c.add(x,0,z),p.weathered,2);
+        for(int z=-radius;z<=radius;z+=2) for(int x:new int[]{-radius,radius})
+            w.setBlockState(c.add(x,0,z),p.weathered,2);
+    }
+
+    private static void fortressWing(ServerWorld w,BlockPos c,Palette p) {
+        for(int x=-4;x<=4;x++) for(int z=-5;z<=5;z++) {
+            w.setBlockState(c.add(x,0,z),p.floor,2);
+            boolean edge=Math.abs(x)==4||Math.abs(z)==5;
+            for(int y=1;y<=6;y++)
+                w.setBlockState(c.add(x,y,z),edge?(y==6?p.accent:p.wall):Blocks.AIR.getDefaultState(),2);
+        }
+        roofTier(w,c.add(0,7,0),6,7,p);
+        roofTier(w,c.add(0,9,0),4,5,p);
+    }
+
+    private static void brokenRuins(ServerWorld w,BlockPos c,Palette p,Random r,int count) {
+        for(int i=0;i<count;i++) {
+            int x=-18+r.nextInt(37),z=-18+r.nextInt(37);
+            int h=1+r.nextInt(4);
+            for(int y=0;y<h;y++)
+                w.setBlockState(c.add(x,y,z),y==h-1?p.weathered:p.wall,2);
+            if(r.nextBoolean()) w.setBlockState(c.add(x+h%2,0,z+1),p.stair,2);
+        }
     }
 
     private static void clearAndFoundation(ServerWorld w, BlockPos c, Palette p, Random r) {
