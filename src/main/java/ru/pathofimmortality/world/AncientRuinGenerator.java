@@ -238,6 +238,7 @@ public final class AncientRuinGenerator {
         } else {
             buildAzureSwordCitadel(world, c, p, random);
         }
+        buildFunctionalSectWings(world, c, id, p);
         buildSectApproachAndLandmarks(world, c, id, p, random);
         buildSurfaceTreasures(world, c, id, random);
     }
@@ -246,6 +247,107 @@ public final class AncientRuinGenerator {
      * Архитектурный внешний пояс: входная церемониальная ось и характерные
      * сооружения каждой секты. Он дополняет, а не заменяет уникальный план ядра.
      */
+    /**
+     * Функциональные крылья превращают комплекс в настоящую территорию секты:
+     * архив, алхимия, оружейная и обсерватория имеют разные помещения и назначение.
+     */
+    private static void buildFunctionalSectWings(ServerWorld w, BlockPos c, String id, Palette p) {
+        if ("azure_sword".equals(id)) {
+            buildRolePavilion(w, c.add(-13, 0, -8), p, 0);
+            buildRolePavilion(w, c.add(13, 0, -8), p, 1);
+        } else if ("heaven_thunder".equals(id)) {
+            furnishFortressWing(w, c.add(-10, 0, -8), p, false);
+            furnishFortressWing(w, c.add(10, 0, -8), p, true);
+        } else if ("void_keepers".equals(id)) {
+            buildVoidObservatories(w, c, p);
+        }
+    }
+
+    /** Архив / алхимический корпус с полноценным проходом и читаемым фасадом. */
+    private static void buildRolePavilion(ServerWorld w, BlockPos c, Palette p, int role) {
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            w.setBlockState(c.add(x, 0, z), p.floor, 2);
+            boolean edge = Math.abs(x) == 4 || Math.abs(z) == 4;
+            if (edge) {
+                for (int y = 1; y <= 5; y++) {
+                    boolean opening = z == 4 && Math.abs(x) <= 1 && y <= 3;
+                    boolean window = y >= 2 && y <= 4 && ((x == -4 || x == 4) && z % 2 == 0);
+                    if (opening || window) continue;
+                    w.setBlockState(c.add(x, y, z), y == 5 ? p.accent :
+                            (y == 1 || x % 2 == 0 || z % 2 == 0 ? p.column : p.wall), 2);
+                }
+            } else if (role == 0 && (Math.abs(x) == 2 || Math.abs(z) == 2)) {
+                w.setBlockState(c.add(x, 1, z), p.trim, 2);
+            }
+        }
+        roofTier(w, c.add(0, 6, 0), 5, 5, p);
+        roofTier(w, c.add(0, 8, 0), 3, 3, p);
+        for (int x : new int[]{-3, 3}) {
+            w.setBlockState(c.add(x, 1, -2), p.column, 2);
+            w.setBlockState(c.add(x, 1, 2), p.column, 2);
+        }
+        if (role == 0) {
+            for (int x = -2; x <= 2; x += 2) {
+                w.setBlockState(c.add(x, 1, -3), Blocks.BOOKSHELF.getDefaultState(), 2);
+                w.setBlockState(c.add(x, 1, 3), Blocks.BOOKSHELF.getDefaultState(), 2);
+            }
+            w.setBlockState(c.add(0, 1, 0), Blocks.LECTERN.getDefaultState(), 3);
+            w.setBlockState(c.add(0, 2, 0), p.core, 3);
+        } else {
+            w.setBlockState(c.add(-2, 1, -2), Blocks.CAULDRON.getDefaultState(), 3);
+            w.setBlockState(c.add(2, 1, -2), Blocks.BREWING_STAND.getDefaultState(), 3);
+            w.setBlockState(c.add(-2, 1, 2), Blocks.FURNACE.getDefaultState(), 3);
+            w.setBlockState(c.add(2, 1, 2), Blocks.BARREL.getDefaultState(), 3);
+            w.setBlockState(c.add(0, 1, 0), p.core, 3);
+        }
+    }
+
+    /** Внутреннее назначение грозовых крыльев: архив хранит записи, кузница — снаряжение. */
+    private static void furnishFortressWing(ServerWorld w, BlockPos c, Palette p, boolean forge) {
+        for (int x = -3; x <= 3; x++) for (int z = -4; z <= 4; z++)
+            w.setBlockState(c.add(x, 1, z), Blocks.AIR.getDefaultState(), 2);
+        if (forge) {
+            for (int x : new int[]{-2, 2}) {
+                w.setBlockState(c.add(x, 1, -2), Blocks.ANVIL.getDefaultState(), 3);
+                w.setBlockState(c.add(x, 1, 2), Blocks.BLAST_FURNACE.getDefaultState(), 3);
+            }
+            w.setBlockState(c.add(0, 1, 0), Blocks.GRINDSTONE.getDefaultState(), 3);
+            w.setBlockState(c.add(0, 1, 3), Blocks.BARREL.getDefaultState(), 3);
+        } else {
+            for (int x = -2; x <= 2; x += 2) {
+                w.setBlockState(c.add(x, 1, -3), Blocks.BOOKSHELF.getDefaultState(), 2);
+                w.setBlockState(c.add(x, 1, 3), Blocks.BOOKSHELF.getDefaultState(), 2);
+            }
+            w.setBlockState(c.add(0, 1, 0), Blocks.LECTERN.getDefaultState(), 3);
+            w.setBlockState(c.add(0, 2, 0), p.core, 3);
+        }
+        for (int z : new int[]{-4, 4})
+            w.setBlockState(c.add(0, 2, z), p.lamp, 3);
+    }
+
+    /** Четыре обсерваторных поста Пустоты — малые самостоятельные точки исследования. */
+    private static void buildVoidObservatories(ServerWorld w, BlockPos c, Palette p) {
+        for (int sx : new int[]{-1, 1}) for (int sz : new int[]{-1, 1}) {
+            int x = sx * 17, z = sz * 17;
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) > 5) continue;
+                w.setBlockState(c.add(x + dx, 2, z + dz), p.weathered, 2);
+            }
+            for (int side : new int[]{-1, 1}) for (int offset = -2; offset <= 2; offset += 4) {
+                int px = x + side * 2, pz = z + offset;
+                for (int y = 3; y <= 8; y++)
+                    w.setBlockState(c.add(px, y, pz), y == 8 ? p.accent : p.column, 2);
+            }
+            roofTier(w, c.add(x, 9, z), 4, 4, p);
+            w.setBlockState(c.add(x, 3, z), Blocks.LECTERN.getDefaultState(), 3);
+            w.setBlockState(c.add(x, 4, z), p.core, 3);
+            w.setBlockState(c.add(x, 10, z), Blocks.END_ROD.getDefaultState(), 3);
+            // Подвесные цепи подчёркивают, что площадка удерживается пространственной печатью.
+            for (int y = 0; y <= 1; y++)
+                w.setBlockState(c.add(x, y, z), Blocks.CHAIN.getDefaultState(), 2);
+        }
+    }
+
     private static void buildSectApproachAndLandmarks(ServerWorld w, BlockPos c, String id,
                                                        Palette p, Random random) {
         if ("jade_lotus".equals(id)) {
@@ -406,7 +508,8 @@ public final class AncientRuinGenerator {
         terrace(w,c,p,19);
         for(int side:new int[]{-1,1}) {
             int x=side*11;
-            pavilion(w,c.add(x,0,-7),p,true);            for(int z=-15;z<=15;z++) {
+            // Западное крыло хранит свитки, восточное служит алхимическим павильоном.
+            pavilion(w,c.add(x,0,-7),p,side < 0);            for(int z=-15;z<=15;z++) {
                 if(z%3==0) w.setBlockState(c.add(x,0,z),p.trim,2);
             }
             // Арочные мостики и водные каналы.
