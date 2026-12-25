@@ -4,12 +4,12 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.util.text.StringTextComponent;
+import ru.pathofimmortality.cultivation.CultivationPath;
 import ru.pathofimmortality.network.CultivationActionPacket;
 import ru.pathofimmortality.network.CultivationNetwork;
 import ru.pathofimmortality.network.CultivationSyncPacket;
-import ru.pathofimmortality.cultivation.CultivationPath;
 
-/** Окно культивации, оформленное как раскрытая древняя книга. */
+/** Раскрытая летопись культиватора: компактные страницы с читаемыми полями. */
 public class CultivationScreen extends Screen {
     private static volatile CultivationSyncPacket data = new CultivationSyncPacket(
             "Смертный", 1, 0, 100, 36500, 36500, 0,
@@ -18,161 +18,161 @@ public class CultivationScreen extends Screen {
     private Button breakthroughButton;
     private Button nextPathButton;
     private Button choosePathButton;
-    private int pathChoiceIndex = 0;
+    private int pathChoiceIndex;
+
+    private static final int BOOK_WIDTH = 390;
+    private static final int BOOK_HEIGHT = 266;
 
     public CultivationScreen() { super(new StringTextComponent("Древняя книга культивации")); }
     public static void updateData(CultivationSyncPacket packet) { data = packet; }
 
     @Override
     protected void init() {
-        int left = (width - 360) / 2;
-        int top = (height - 272) / 2;
-        nextPathButton = addButton(new Button(left + 14, top + 242, 70, 20,
-                new StringTextComponent("Далее"), b -> pathChoiceIndex = (pathChoiceIndex + 1) % 8));
-        choosePathButton = addButton(new Button(left + 87, top + 242, 75, 20,
-                new StringTextComponent("Выбрать"),
-                b -> CultivationNetwork.sendAction(CultivationActionPacket.CHOOSE_PATH_BASE + pathChoiceIndex)));
-        meditationButton = addButton(new Button(left + 168, top + 242, 91, 20,
-                new StringTextComponent(data.meditating ? "Стоп" : "Медитация"),
+        int left = (width - BOOK_WIDTH) / 2;
+        int top = (height - BOOK_HEIGHT) / 2;
+        nextPathButton = addButton(new Button(left + 18, top + 236, 66, 20,
+                new StringTextComponent("Другой путь"), b -> pathChoiceIndex = (pathChoiceIndex + 1) % 8));
+        choosePathButton = addButton(new Button(left + 88, top + 236, 68, 20,
+                new StringTextComponent("Избрать"), b ->
+                CultivationNetwork.sendAction(CultivationActionPacket.CHOOSE_PATH_BASE + pathChoiceIndex)));
+        meditationButton = addButton(new Button(left + 162, top + 236, 104, 20,
+                new StringTextComponent(data.meditating ? "Завершить" : "Медитировать"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.TOGGLE_MEDITATION)));
-        breakthroughButton = addButton(new Button(left + 265, top + 242, 82, 20,
-                new StringTextComponent("Прорыв"),
+        breakthroughButton = addButton(new Button(left + 272, top + 236, 100, 20,
+                new StringTextComponent("Начать прорыв"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.BREAKTHROUGH)));
         for (int i = 0; i < 8; i++) {
-            if (CultivationPath.selectable(i).getId().equals(data.pathAffinity)) { pathChoiceIndex = i; break; }
+            if (CultivationPath.selectable(i).getId().equals(data.pathAffinity)) {
+                pathChoiceIndex = i;
+                break;
+            }
         }
     }
 
-    private void drawPage(MatrixStack matrix, int x1, int y1, int x2, int y2) {
-        fill(matrix, x1, y1, x2, y2, 0xFFF0DDB0);
-        fill(matrix, x1 + 3, y1 + 3, x2 - 3, y2 - 3, 0xFFF5E8C9);
-        fill(matrix, x1 + 5, y1 + 5, x2 - 5, y1 + 6, 0xFFB88A42);
-        fill(matrix, x1 + 5, y2 - 6, x2 - 5, y2 - 5, 0xFFB88A42);
-        fill(matrix, x1 + 5, y1 + 5, x1 + 6, y2 - 5, 0xFFB88A42);
-        fill(matrix, x2 - 6, y1 + 5, x2 - 5, y2 - 5, 0xFFB88A42);
-        // Тонкая внутренняя линия и метки разделов создают ощущение старого манускрипта.
-        fill(matrix, x1 + 10, y1 + 18, x2 - 10, y1 + 19, 0xFFD8C39A);
-        fill(matrix, x1 + 10, y2 - 19, x2 - 10, y2 - 18, 0xFFD8C39A);
+    private void drawPage(MatrixStack m, int x1, int y1, int x2, int y2) {
+        fill(m, x1, y1, x2, y2, 0xFFB88A4A);
+        fill(m, x1 + 2, y1 + 2, x2 - 2, y2 - 2, 0xFFE9D5A8);
+        fill(m, x1 + 5, y1 + 5, x2 - 5, y2 - 5, 0xFFF3E7C8);
+        fill(m, x1 + 8, y1 + 8, x2 - 8, y1 + 9, 0xFFD0B47D);
+        fill(m, x1 + 8, y2 - 9, x2 - 8, y2 - 8, 0xFFD0B47D);
+        fill(m, x1 + 8, y1 + 8, x1 + 9, y2 - 8, 0xFFD0B47D);
+        fill(m, x2 - 9, y1 + 8, x2 - 8, y2 - 8, 0xFFD0B47D);
+    }
+
+    private void fit(MatrixStack m, String value, int x, int y, int maxWidth, int color) {
+        String safe = value == null ? "" : value;
+        drawString(m, font, font.trimStringToWidth(safe, maxWidth), x, y, color);
+    }
+
+    private void heading(MatrixStack m, String value, int x, int y, int width) {
+        drawCenteredString(m, font, value, x + width / 2, y, 0xFF59401F);
+        fill(m, x + 7, y + 12, x + width - 7, y + 13, 0xFFC5A36B);
+    }
+
+    private void bar(MatrixStack m, int x, int y, int width, int value, int max, int color) {
+        fill(m, x, y, x + width, y + 6, 0xFFB9A47D);
+        int amount = max <= 0 ? 0 : Math.max(0, Math.min(width, (int) (width * (double) value / max)));
+        if (amount > 0) fill(m, x, y, x + amount, y + 6, color);
+        fill(m, x, y, x + width, y + 1, 0xFF8C754F);
     }
 
     private String yearsAndDays(int days) {
         int safe = Math.max(0, days);
-        return (safe / 365) + " лет, " + (safe % 365) + " дн.";
+        return (safe / 365) + " лет, " + (safe % 365) + " дней";
     }
 
     private String ageingDescription() {
-        if (data.lifetimeDays <= 0) return "Истощение жизненной сущности";
-        if (data.lifetimeDays <= 365) return "Жизнь на исходе";
+        if (data.lifetimeDays <= 0) return "Жизненная сущность истощена";
+        if (data.lifetimeDays <= 365) return "Жизнь подходит к концу";
         if (data.lifetimeDays <= 3650) return "Поздний период жизни";
-        return "Жизненная сущность стабильна";
+        return "Жизненная сущность устойчива";
     }
 
     @Override
-    public void render(MatrixStack matrix, int mouseX, int mouseY, float partialTicks) {
+    public void render(MatrixStack m, int mouseX, int mouseY, float partialTicks) {
+        boolean pathChosen = data.primaryPath != null && !data.primaryPath.isEmpty();
         if (meditationButton != null) {
-            meditationButton.setMessage(new StringTextComponent(
-                    data.meditating ? "Завершить медитацию" : "Медитировать"));
+            meditationButton.setMessage(new StringTextComponent(data.meditating ? "Завершить медитацию" : "Медитировать"));
             meditationButton.active = !data.tribulationActive;
         }
         if (breakthroughButton != null) {
             breakthroughButton.active = !data.tribulationActive;
+            breakthroughButton.setMessage(new StringTextComponent(
+                    data.tribulationActive ? "Идёт испытание..." : "Начать прорыв"));
         }
         if (nextPathButton != null && choosePathButton != null) {
-            boolean pathChosen = data.primaryPath != null && !data.primaryPath.isEmpty();
             nextPathButton.visible = !pathChosen;
             choosePathButton.visible = !pathChosen;
             nextPathButton.active = !pathChosen;
             choosePathButton.active = !pathChosen;
-            breakthroughButton.setMessage(new StringTextComponent(
-                    data.tribulationActive ? "Небесное испытание..." : "Начать прорыв"));
         }
 
-        renderBackground(matrix);
-        int left = (width - 360) / 2;
-        int top = (height - 272) / 2;
+        renderBackground(m);
+        int x = (width - BOOK_WIDTH) / 2;
+        int y = (height - BOOK_HEIGHT) / 2;
 
-        // Обложка, корешок и две страницы раскрытой книги.
-        fill(matrix, left, top, left + 360, top + 272, 0xFF392719);
-        fill(matrix, left + 3, top + 3, left + 357, top + 235, 0xFF9A713B);
-        fill(matrix, left + 7, top + 7, left + 353, top + 231, 0xFF4A3420);
-        drawPage(matrix, left + 12, top + 12, left + 174, top + 226);
-        drawPage(matrix, left + 186, top + 12, left + 348, top + 226);
-        fill(matrix, left + 176, top + 13, left + 184, top + 225, 0xFF8B6334);
-        fill(matrix, left + 178, top + 13, left + 182, top + 225, 0xFF5C4025);
+        // Тёмная обложка, золотая окантовка и выраженный корешок.
+        fill(m, x, y, x + BOOK_WIDTH, y + BOOK_HEIGHT, 0xFF241A13);
+        fill(m, x + 2, y + 2, x + BOOK_WIDTH - 2, y + BOOK_HEIGHT - 2, 0xFF75502A);
+        fill(m, x + 5, y + 5, x + BOOK_WIDTH - 5, y + BOOK_HEIGHT - 5, 0xFF392719);
+        fill(m, x + 9, y + 9, x + BOOK_WIDTH - 9, y + 229, 0xFF9A713B);
+        drawPage(m, x + 13, y + 13, x + 190, y + 225);
+        drawPage(m, x + 200, y + 13, x + 377, y + 225);
+        fill(m, x + 191, y + 14, x + 199, y + 224, 0xFF5B3D21);
+        fill(m, x + 193, y + 14, x + 197, y + 224, 0xFFB18445);
 
-        // Декоративные уголки и закладки.
-        fill(matrix, left + 12, top + 12, left + 29, top + 15, 0xFF8B642F);
-        fill(matrix, left + 331, top + 12, left + 348, top + 15, 0xFF8B642F);
-        fill(matrix, left + 12, top + 223, left + 29, top + 226, 0xFF8B642F);
-        fill(matrix, left + 331, top + 223, left + 348, top + 226, 0xFF8B642F);
-        fill(matrix, left + 4, top + 72, left + 11, top + 111, 0xFF376A62);
-        fill(matrix, left + 349, top + 126, left + 356, top + 165, 0xFF8B3E35);
+        // Закладки и металлические уголки.
+        fill(m, x + 4, y + 70, x + 11, y + 111, 0xFF2F756D);
+        fill(m, x + BOOK_WIDTH - 11, y + 124, x + BOOK_WIDTH - 4, y + 165, 0xFF8E4035);
+        fill(m, x + 14, y + 14, x + 34, y + 17, 0xFFD5B16E);
+        fill(m, x + BOOK_WIDTH - 34, y + 14, x + BOOK_WIDTH - 14, y + 17, 0xFFD5B16E);
 
-        drawCenteredString(matrix, font, "ЛЕТОПИСЬ КУЛЬТИВАТОРА",
-                left + 93, top + 22, 0xFF593B1D);
-        drawCenteredString(matrix, font, "ПУТЬ БЕССМЕРТНОГО",
-                left + 267, top + 22, 0xFF593B1D);
+        heading(m, "ЛЕТОПИСЬ КУЛЬТИВАТОРА", x + 18, y + 22, 169);
+        heading(m, "ПУТЬ БЕССМЕРТНОГО", x + 203, y + 22, 169);
 
-        // Левая страница — личность и развитие.
-        font.drawStringWithShadow(matrix, "Царство:", left + 22, top + 45, 0xFF624321);
-        drawString(matrix, font, data.realm, left + 22, top + 57, 0xFF2F514A);
-        drawString(matrix, font, "Ступень: " + data.stage + " / 9",
-                left + 22, top + 76, 0xFF49351F);
-        drawString(matrix, font, "Духовный корень:", left + 22, top + 95, 0xFF624321);
-        drawString(matrix, font, data.root, left + 22, top + 107, 0xFF2F514A);
-        drawString(matrix, font, "Запас Ци: " + data.qi + " / " + data.maxQi,
-                left + 22, top + 128, 0xFF49351F);
-        fill(matrix, left + 22, top + 142, left + 164, top + 149, 0xFFB9A47D);
-        int qiBar = data.maxQi <= 0 ? 0
-                : Math.max(0, Math.min(142, (int) (142.0D * data.qi / data.maxQi)));
-        fill(matrix, left + 22, top + 142, left + 22 + qiBar, top + 149, 0xFF438B9A);
-        drawString(matrix, font, "Меридианы: " + data.openMeridians + " / 12",
-                left + 22, top + 160, 0xFF49351F);
-        drawString(matrix, font, "Повреждено: " + data.damagedMeridians,
-                left + 22, top + 175, 0xFF8A4134);
-        drawString(matrix, font, "Предрасположенность:", left + 22, top + 190, 0xFF624321);
-        drawString(matrix, font, CultivationPath.displayName(data.pathAffinity), left + 22, top + 202, 0xFF2F514A);
+        // Левая страница: развитие тела и запас духовной силы.
+        int lx = x + 25;
+        fit(m, "ЦАРСТВО", lx, y + 43, 150, 0xFF8A6536);
+        fit(m, data.realm, lx, y + 56, 150, 0xFF28564E);
+        fit(m, "Ступень развития", lx, y + 77, 150, 0xFF76552D);
+        fit(m, data.stage + " / 9", lx, y + 90, 150, 0xFF3D3020);
+        fit(m, "ДУХОВНЫЙ КОРЕНЬ", lx, y + 111, 150, 0xFF8A6536);
+        fit(m, data.root, lx, y + 124, 150, 0xFF28564E);
+        fit(m, "Запас Ци", lx, y + 146, 150, 0xFF76552D);
+        fit(m, data.qi + " / " + data.maxQi, lx + 108, y + 146, 42, 0xFF3D3020);
+        bar(m, lx, y + 160, 150, data.qi, data.maxQi, 0xFF438B9A);
+        fit(m, "Меридианы", lx, y + 177, 150, 0xFF76552D);
+        fit(m, data.openMeridians + " открыто из 12", lx, y + 190, 150, 0xFF3D3020);
+        fit(m, "Повреждения: " + data.damagedMeridians, lx, y + 207, 150, 0xFF8A4134);
 
-        // Правая страница — долголетие и состояние.
-        drawString(matrix, font, "Продолжительность жизни",
-                left + 196, top + 45, 0xFF624321);
-        drawString(matrix, font, yearsAndDays(data.lifetimeDays),
-                left + 196, top + 60, 0xFF2F514A);
+        // Правая страница: долголетие, путь и состояние.
+        int rx = x + 212;
+        fit(m, "ЖИЗНЕННАЯ СУЩНОСТЬ", rx, y + 43, 150, 0xFF8A6536);
+        fit(m, yearsAndDays(data.lifetimeDays), rx, y + 56, 150, 0xFF28564E);
         int maxLife = Math.max(1, data.maxLifetimeDays);
-        int lifeBar = Math.max(0, Math.min(138,
-                (int) (138.0D * Math.max(0, data.lifetimeDays) / maxLife)));
-        fill(matrix, left + 196, top + 76, left + 334, top + 83, 0xFFB9A47D);
-        fill(matrix, left + 196, top + 76, left + 196 + lifeBar, top + 83,
+        bar(m, rx, y + 73, 150, data.lifetimeDays, maxLife,
                 data.lifetimeDays <= 365 ? 0xFF9C493C : 0xFF668A62);
-        drawString(matrix, font, ageingDescription(),
-                left + 196, top + 94, data.lifetimeDays <= 3650 ? 0xFF8A4134 : 0xFF49351F);
-        drawString(matrix, font, "Состояние: " + (data.meditating ? "медитация" : "покой"),
-                left + 196, top + 106, 0xFF49351F);
-        drawString(matrix, font, "Основной путь:", left + 196, top + 120, 0xFF624321);
-        String mainPath = data.primaryPath == null || data.primaryPath.isEmpty()
-                ? "Ещё не избран" : CultivationPath.displayName(data.primaryPath);
-        drawString(matrix, font, mainPath, left + 196, top + 132, 0xFF2F514A);
-        drawString(matrix, font, "Доп. путь: " + (data.secondaryPath == null || data.secondaryPath.isEmpty()
-                ? "нет" : CultivationPath.displayName(data.secondaryPath)), left + 196, top + 148, 0xFF49351F);
-        drawString(matrix, font, "Мастерство: " + data.pathMastery + " / 1000", left + 196, top + 164, 0xFF49351F);
-        drawString(matrix, font, "Постижение Дао: " + data.daoInsight + " / 1000", left + 196, top + 178, 0xFF49351F);
-        if (data.primaryPath == null || data.primaryPath.isEmpty()) {
-            drawString(matrix, font, "Выбор: " + CultivationPath.selectable(pathChoiceIndex).getDisplayName(),
-                    left + 196, top + 190, 0xFF286D83);
-        } else if (!data.tribulationActive) {
-            drawString(matrix, font, "Z / X / C — боевые техники",
-                    left + 196, top + 190, 0xFF49351F);
-        }
-        if (data.tribulationActive) {
-            drawString(matrix, font, "НЕБЕСНАЯ КАРА: " + data.tribulationStrikes + " / 3",
-                    left + 196, top + 190, 0xFF286D83);
-            fill(matrix, left + 196, top + 202, left + 334, top + 207, 0xFFB9A47D);
-            int progress = Math.max(0, Math.min(138, (int) (138.0D
-                    * Math.min(200, data.tribulationTicks) / 200.0D)));
-            fill(matrix, left + 196, top + 202, left + 196 + progress, top + 207, 0xFFB88A42);
+        fit(m, ageingDescription(), rx, y + 87, 150, 0xFF76552D);
+        fit(m, "Состояние", rx, y + 108, 150, 0xFF8A6536);
+        fit(m, data.meditating ? "Медитация" : "Покой", rx, y + 121, 150, 0xFF28564E);
+        fit(m, "ОСНОВНОЙ ПУТЬ", rx, y + 143, 150, 0xFF8A6536);
+        String mainPath = pathChosen ? CultivationPath.displayName(data.primaryPath) : "Ещё не избран";
+        fit(m, mainPath, rx, y + 156, 150, 0xFF28564E);
+        String secondary = data.secondaryPath == null || data.secondaryPath.isEmpty()
+                ? "Не открыт" : CultivationPath.displayName(data.secondaryPath);
+        fit(m, "Второй путь: " + secondary, rx, y + 174, 150, 0xFF3D3020);
+        fit(m, "Мастерство: " + data.pathMastery + " / 1000", rx, y + 190, 150, 0xFF3D3020);
+        fit(m, "Постижение Дао: " + data.daoInsight + " / 1000", rx, y + 205, 150, 0xFF3D3020);
+
+        if (!pathChosen) {
+            fit(m, "Выбор: " + CultivationPath.selectable(pathChoiceIndex).getDisplayName(),
+                    rx, y + 220, 150, 0xFF286D83);
+        } else if (data.tribulationActive) {
+            fit(m, "НЕБЕСНАЯ КАРА: " + data.tribulationStrikes + " / 3",
+                    rx, y + 220, 150, 0xFF8A4134);
         }
 
-        super.render(matrix, mouseX, mouseY, partialTicks);
+        super.render(m, mouseX, mouseY, partialTicks);
     }
 
     @Override

@@ -226,6 +226,7 @@ public final class AncientRuinGenerator {
         Random random = new Random(world.getSeed() ^ ((long) id.hashCode() * 341873128712L));
         Palette p = Palette.forSect(id);
         clearAndFoundation(world, c, p, random);
+        buildFoundationSupports(world, c, p);
         buildOuterWall(world, c, p, random);
         buildMainHall(world, c, p);
         buildSidePavilions(world, c, p);
@@ -259,6 +260,32 @@ public final class AncientRuinGenerator {
                 w.setBlockState(c.add(x, y, 21), p.trim, 2);
             }
             w.setBlockState(c.add(x, -1, 20), p.floor, 2);
+        }
+    }
+
+    /**
+     * Каменные опоры связывают террасу с реальным рельефом. Это особенно важно
+     * на лесных склонах: платформа больше не должна выглядеть висящей в воздухе.
+     */
+    private static void buildFoundationSupports(ServerWorld w, BlockPos c, Palette p) {
+        for (int i = -20; i <= 20; i += 4) {
+            placeSupport(w, c, p, i, -20);
+            placeSupport(w, c, p, i, 20);
+            placeSupport(w, c, p, -20, i);
+            placeSupport(w, c, p, 20, i);
+        }
+    }
+
+    private static void placeSupport(ServerWorld w, BlockPos c, Palette p, int dx, int dz) {
+        int x = c.getX() + dx;
+        int z = c.getZ() + dz;
+        int groundY = w.getHeight(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int topY = c.getY() - 1;
+        if (groundY >= topY - 1) return;
+        for (int y = groundY - 1; y <= topY; y++) {
+            boolean buttress = y == topY || y == groundY - 1 || ((y + dx + dz) & 3) == 0;
+            if (buttress) w.setBlockState(new BlockPos(x, y, z),
+                    y == topY ? p.wall : p.weathered, 2);
         }
     }
 
@@ -329,6 +356,34 @@ public final class AncientRuinGenerator {
         // Внутренние колонны, ступени, тронный алтарь.
         for (int x : new int[]{-5, 5}) for (int z : new int[]{-3, 3}) {
             for (int y = 1; y <= 7; y++) w.setBlockState(c.add(x, y, hz + z), p.column, 2);
+        }
+        // Прорезанные арочные окна и разрушенные пролёты не дают фасадам
+        // выглядеть сплошными прямоугольными стенами.
+        for (int side : new int[]{-1, 1}) {
+            int wallZ = hz + side * 7;
+            for (int wx : new int[]{-6, -2, 2, 6}) {
+                for (int wy = 2; wy <= 4; wy++) {
+                    w.setBlockState(c.add(wx, wy, wallZ), Blocks.AIR.getDefaultState(), 2);
+                    if (wy == 2) {
+                        w.setBlockState(c.add(wx - 1, wy, wallZ), p.column, 2);
+                        w.setBlockState(c.add(wx + 1, wy, wallZ), p.column, 2);
+                    }
+                }
+                w.setBlockState(c.add(wx, 5, wallZ), p.stair, 2);
+            }
+        }
+        // Часть верхней кладки обрушена; у основания лежат разрозненные камни.
+        for (int side : new int[]{-1, 1}) {
+            int wallZ = hz + side * 7;
+            for (int wx = -8; wx <= 8; wx++) {
+                if (Math.abs(wx) < 4 && (wx & 1) == 0) continue;
+                if ((wx * 13 + side * 7) % 9 == 0) {
+                    w.setBlockState(c.add(wx, 5, wallZ), Blocks.AIR.getDefaultState(), 2);
+                    w.setBlockState(c.add(wx, 6, wallZ), Blocks.AIR.getDefaultState(), 2);
+                    w.setBlockState(c.add(wx, 1, wallZ + side), p.weathered, 2);
+                    if ((wx & 1) == 0) w.setBlockState(c.add(wx, 2, wallZ + side), p.stair, 2);
+                }
+            }
         }
         for (int step = 0; step < 4; step++)
             for (int x = -5 - step; x <= 5 + step; x++)
