@@ -87,10 +87,14 @@ public final class AncientRuinGenerator {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || PENDING_RUINS.isEmpty()) return;
-        RuinBuildJob job = PENDING_RUINS.peek();
+        // Крутим очередь по кругу: если одна руина ждёт повторного поиска,
+        // она не должна блокировать строительство остальных трёх.
+        RuinBuildJob job = PENDING_RUINS.poll();
+        if (job == null) return;
         if (job.sect.isGenerated() || job.tick()) {
-            PENDING_RUINS.poll();
             PENDING_KEYS.remove(job.sect.id);
+        } else {
+            PENDING_RUINS.add(job);
         }
     }
 
