@@ -14,6 +14,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -54,9 +55,39 @@ public final class AncientRuinGenerator {
             if (sect.isGenerated()) continue;
             if (Math.floorDiv(pos.getX(), 16) != chunk.getPos().x
                     || Math.floorDiv(pos.getZ(), 16) != chunk.getPos().z) continue;
-            String key = world.getDimensionKey().getLocation() + ":" + sect.id;
-            if (PENDING_KEYS.add(key)) PENDING_RUINS.add(new PendingRuin(world, data, sect, key));
+            enqueue(world, data, sect);
         }
+    }
+
+    /**
+     * Резервный запуск от присутствия игрока. Не полагаемся только на ChunkEvent.Load:
+     * в уже загруженных чанках событие повторно не приходит, а координаты руин могли
+     * быть получены командой после загрузки мира.
+     */
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.world.isRemote) return;
+        if (!(event.player.world instanceof ServerWorld)) return;
+        ServerWorld world = (ServerWorld) event.player.world;
+        if (!world.getDimensionKey().equals(World.OVERWORLD)) return;
+        BlockPos playerPos = event.player.getPosition();
+        AncientSectWorldData data = world.getSavedData().getOrCreate(
+                () -> AncientSectWorldData.createForWorld(world.getSeed(), world.getSpawnPoint()),
+                AncientSectWorldData.DATA_NAME);
+        for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
+            if (sect.isGenerated()) continue;
+            BlockPos pos = sect.getPosition();
+            long dx = (long) playerPos.getX() - pos.getX();
+            long dz = (long) playerPos.getZ() - pos.getZ();
+            if (dx * dx + dz * dz <= 192L * 192L) enqueue(world, data, sect);
+        }
+    }
+
+    private static void enqueue(ServerWorld world, AncientSectWorldData data,
+                                AncientSectWorldData.AncientSectRecord sect) {
+        if (sect.isGenerated()) return;
+        String key = world.getDimensionKey().getLocation() + ":" + sect.id;
+        if (PENDING_KEYS.add(key)) PENDING_RUINS.add(new PendingRuin(world, data, sect, key));
     }
 
     @SubscribeEvent
@@ -154,6 +185,24 @@ public final class AncientRuinGenerator {
                     }
                     if (suitable && maxY - minY <= 7 && centerY > 50 && centerY < 220) {
                         return new BlockPos(x, centerY, z);
+                    }
+                }
+            }
+        }
+        // Резервный поиск: не требуем идеально ровную площадку 45x45.
+        // Комплекс сам создаёт каменную террасу и может выровнять умеренный рельеф.
+        for (int radius = 0; radius <= 256; radius += 16) {
+            for (int dx = -radius; dx <= radius; dx += 16) {
+                for (int dz = -radius; dz <= radius; dz += 16) {
+                    if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    int x = origin.getX() + dx;
+                    int z = origin.getZ() + dz;
+                    loadBuildChunks(world, new BlockPos(x, 0, z));
+                    int y = world.getHeight(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (y <= 50 || y >= 220) continue;
+                    BlockState surface = world.getBlockState(new BlockPos(x, y - 1, z));
+                    if (surface.isSolid() && surface.getFluidState().isEmpty()) {
+                        return new BlockPos(x, y, z);
                     }
                 }
             }
