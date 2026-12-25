@@ -42,7 +42,7 @@ final class RuinBuildJob {
     private static final long LIVED_IN_TICKS = 6000L;
     private static final int RETRY_TICKS = 1200;
 
-    private enum Phase { LOAD, SURVEY, CLEAR, PLACE, CONNECT, FOUNDATION, DUNGEON, DONE }
+    private enum Phase { LOAD, LOAD_RESUME, SURVEY, CLEAR, PLACE, CONNECT, FOUNDATION, DUNGEON, DONE, FAILED }
 
     final ServerWorld world;
     final AncientSectWorldData data;
@@ -53,7 +53,7 @@ final class RuinBuildJob {
     private final int[] heights = new int[225];
     private List<RuinTemplate.Entry> blocks;
     private Phase phase = Phase.LOAD;
-    private int candidate, cursor, wet, cooldown;
+    private int candidate, cursor, wet, cooldown, constructionBlocks, dungeonStep;
     private BlockPos best, center;
     private int bestScore = Integer.MAX_VALUE;
 
@@ -63,9 +63,10 @@ final class RuinBuildJob {
         this.sect = sect;
         this.random = new Random(world.getSeed() ^ sect.id.hashCode());
         if (sect.isStarted()) {
-            // Стройку прервал выход из мира: продолжаем ровно на том же месте.
+            // После перезахода сначала снова загружаем весь прямоугольник стройки.
+            // Это исключает случайные синхронные подгрузки чанков во время очистки.
             center = sect.getPosition();
-            phase = Phase.CLEAR;
+            phase = Phase.LOAD_RESUME;
         } else {
             resetSearch();
         }
@@ -96,12 +97,13 @@ final class RuinBuildJob {
         do {
             step();
         } while (phase != Phase.DONE && cooldown == 0 && System.nanoTime() < deadline);
-        return phase == Phase.DONE;
+        return phase == Phase.DONE || phase == Phase.FAILED;
     }
 
     private void step() {
         switch (phase) {
             case LOAD: load(); break;
+            case LOAD_RESUME: loadResume(); break;
             case SURVEY: survey(); break;
             case CLEAR: clear(); break;
             case PLACE: place(); break;
@@ -127,8 +129,22 @@ final class RuinBuildJob {
         if (++cursor >= width * depth) {
             cursor = 0;
             wet = 0;
+            constructionBlocks = 0;
             center = null;
             phase = Phase.SURVEY;
+        }
+    }
+
+    /** При восстановлении незавершённой руины подготавливаем чанки до начала записи блоков. */
+    private void loadResume() {
+        int minX = (center.getX() - RADIUS - 2) >> 4;
+        int minZ = (center.getZ() - RADIUS - 2) >> 4;
+        int width = ((center.getX() + RADIUS + 2) >> 4) - minX + 1;
+        int depth = ((center.getZ() + RADIUS + 2) >> 4) - minZ + 1;
+        world.getChunk(minX + cursor % width, minZ + cursor / width);
+        if (++cursor >= width * depth) {
+            cursor = 0;
+            phase = Phase.CLEAR;
         }
     }
 
@@ -144,8 +160,13 @@ final class RuinBuildJob {
             if (cursor == heights.length) {
                 int[] sorted = heights.clone();
                 Arrays.sort(sorted);
-                // Не ниже 53: под руиной должны поместиться три яруса подземелья.
-                center = new BlockPos(c.getX(), Math.max(53, Math.min(200, sorted[112])), c.getZ());
+                int median = sorted[112];
+                // Подземелье уходит на 40 блоков вниз; ниже 48-й высоты оно не поместится.
+                if (median < 48 || median > 200) {
+                    reject();
+                    return;
+                }
+                center = new BlockPos(c.getX(), median, c.getZ());
             }
             return;
         }
@@ -166,22 +187,50 @@ final class RuinBuildJob {
         int[] sorted = heights.clone();
         Arrays.sort(sorted);
         int spread = sorted[202] - sorted[22];
-        int score = spread * 10 + wet * 4 + candidate;
-        if (score < bestScore) {
-            bestScore = score;
-            best = center;
+        // Не ставим огромный комплекс на склоне или в заболоченной низине.
+        // Если ни одна площадка не подходит, поиск повторится позднее.
+        if (spread <= 12 && wet <= 12) {
+            int score = spread * 10 + wet * 4 + candidate;
+            if (score < bestScore) {
+                bestScore = score;
+                best = center;
+            }
         }
-        if (candidate == 0 && spread <= 3 && wet == 0) startBuilding();
+        if (candidate == 0 && best != null && best.equals(center)) startBuilding();
         else nextCandidate();
     }
 
-    /** Сундуки, кровати, двери, доски и т.п. - значит, здесь кто-то строил (игрок или деревня). */
+    /**
+     * Защищаем явные следы поселения сразу, а кладку и декоративные блоки
+     * учитываем накопительно: одиночный природный блок не должен блокировать площадку.
+     */
     private boolean isManMade(BlockPos pos) {
         BlockState state = world.getBlockState(pos);
         if (state.isAir()) return false;
-        return state.hasTileEntity() || state.isIn(BlockTags.PLANKS) || state.isIn(BlockTags.DOORS)
+        Block block = state.getBlock();
+        if (state.hasTileEntity() || state.isIn(BlockTags.PLANKS) || state.isIn(BlockTags.DOORS)
                 || state.isIn(BlockTags.BEDS) || state.isIn(BlockTags.WOOL) || state.isIn(BlockTags.FENCES)
-                || state.getBlock() == Blocks.FARMLAND || state.getBlock() == Blocks.TORCH || state.getBlock() == Blocks.GLASS;
+                || block == Blocks.FARMLAND || block == Blocks.TORCH || block == Blocks.WALL_TORCH
+                || block == Blocks.GLASS || block == Blocks.GLASS_PANE || block == Blocks.LADDER
+                || block == Blocks.CRAFTING_TABLE || block == Blocks.FURNACE || block == Blocks.CHEST
+                || block == Blocks.BARREL || block == Blocks.LANTERN || block == Blocks.SOUL_LANTERN
+                || block == Blocks.CAMPFIRE || block == Blocks.BELL || block == Blocks.BREWING_STAND
+                || block == Blocks.ENCHANTING_TABLE || block == Blocks.ANVIL || block == Blocks.LECTERN) {
+            return true;
+        }
+        if (block == Blocks.COBBLESTONE || block == Blocks.MOSSY_COBBLESTONE
+                || block == Blocks.STONE_BRICKS || block == Blocks.MOSSY_STONE_BRICKS
+                || block == Blocks.CRACKED_STONE_BRICKS || block == Blocks.BRICKS
+                || block == Blocks.SMOOTH_STONE || block == Blocks.POLISHED_GRANITE
+                || block == Blocks.POLISHED_DIORITE || block == Blocks.POLISHED_ANDESITE
+                || block == Blocks.QUARTZ_BLOCK || block == Blocks.SANDSTONE
+                || block == Blocks.RED_SANDSTONE || block == Blocks.TERRACOTTA
+                || block == Blocks.WHITE_TERRACOTTA || block == Blocks.GRAY_TERRACOTTA
+                || block == Blocks.BLACK_TERRACOTTA) {
+            constructionBlocks++;
+            return constructionBlocks >= 16;
+        }
+        return false;
     }
 
     private void reject() {
@@ -191,6 +240,7 @@ final class RuinBuildJob {
 
     private void nextCandidate() {
         cursor = 0;
+        constructionBlocks = 0;
         if (++candidate < candidates.size()) {
             phase = Phase.LOAD;
         } else if (best != null) {
@@ -242,8 +292,14 @@ final class RuinBuildJob {
         }
         if (++cursor >= size * size) {
             cursor = 0;
-            blocks = RuinTemplate.load(sect.id);
-            phase = Phase.PLACE;
+            try {
+                blocks = RuinTemplate.load(sect.id);
+                phase = Phase.PLACE;
+            } catch (RuntimeException error) {
+                LOGGER.error("Ruin {}: template could not be loaded; generation stopped safely", sect.id, error);
+                AncientRuinGenerator.markFailed(sect.id);
+                phase = Phase.FAILED;
+            }
         }
     }
 
@@ -310,10 +366,18 @@ final class RuinBuildJob {
     }
 
     private void dungeon() {
-        AncientDungeonBuilder.build(world, center, sect.id);
-        sect.markGenerated();
-        data.markDirty();
-        LOGGER.info("Ruin {}: finished", sect.id);
-        phase = Phase.DONE;
+        try {
+            dungeonStep = AncientDungeonBuilder.buildStep(world, center, sect.id, dungeonStep);
+            if (dungeonStep >= AncientDungeonBuilder.getBuildStepCount()) {
+                sect.markGenerated();
+                data.markDirty();
+                LOGGER.info("Ruin {}: finished", sect.id);
+                phase = Phase.DONE;
+            }
+        } catch (RuntimeException error) {
+            LOGGER.error("Ruin {}: dungeon generation failed; generation stopped safely", sect.id, error);
+            AncientRuinGenerator.markFailed(sect.id);
+            phase = Phase.FAILED;
+        }
     }
 }
