@@ -130,6 +130,17 @@ public final class AncientInheritanceEvents {
             CultivationNetwork.sync(player, cultivator);
         });
         data.markDiscovered(sect.id);
+
+        // Пробуждение наследия становится мировым событием: все находящиеся
+        // в этом измерении игроки узнают, какая древняя секта обрела наследника.
+        String worldAnnouncement = "§6[Небесное знамение] §e" + player.getName().getString()
+                + " пробудил наследие древней организации: " + sect.name + "!";
+        for (ServerPlayerEntity witness : world.getPlayers()) {
+            witness.sendStatusMessage(new StringTextComponent(worldAnnouncement), false);
+        }
+
+        world.spawnParticle(ParticleTypes.PORTAL, altar.getX() + 0.5D, altar.getY() + 1.0D,
+                altar.getZ() + 0.5D, 80, 1.4D, 1.2D, 1.4D, 0.6D);
         world.spawnParticle(ParticleTypes.END_ROD, altar.getX() + 0.5D, altar.getY() + 1.0D,
                 altar.getZ() + 0.5D, 48, 0.8D, 1.0D, 0.8D, 0.04D);
         world.spawnParticle(ParticleTypes.ENCHANT, altar.getX() + 0.5D, altar.getY() + 1.0D,
