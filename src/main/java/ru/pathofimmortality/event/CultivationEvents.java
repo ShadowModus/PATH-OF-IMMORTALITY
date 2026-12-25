@@ -6,6 +6,8 @@ import net.minecraft.entity.effect.LightningBoltEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.particles.ParticleTypes;
+import net.minecraft.potion.EffectInstance;
+import net.minecraft.potion.Effects;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvents;
@@ -55,6 +57,44 @@ public class CultivationEvents {
             data.tickTechniqueCooldowns();
             boolean changed = false;
 
+            // Один день жизни уходит за один полный игровой день (24 000 тиков).
+            // Истощение не убивает персонажа: вместо этого появляются постепенно
+            // усиливающиеся ослабления, а срок можно будет восстановить пилюлями.
+            if (player.isAlive() && data.tickLifetime()) {
+                changed = true;
+                int daysLeft = data.getLifetimeDays();
+                if (daysLeft == 3650) {
+                    player.sendStatusMessage(new StringTextComponent(
+                            "§6Жизненная сущность слабеет. Осталось около десяти лет жизни."), false);
+                } else if (daysLeft == 365) {
+                    player.sendStatusMessage(new StringTextComponent(
+                            "§cОстался примерно один год жизни. Найдите способ продлить долголетие."), false);
+                } else if (daysLeft == 0) {
+                    player.sendStatusMessage(new StringTextComponent(
+                            "§4Жизненная сущность истощена! Вы не умерли, но тело стало значительно слабее."), false);
+                }
+
+                if (daysLeft <= 0) {
+                    player.addPotionEffect(new EffectInstance(Effects.WEAKNESS, 24000, 1));
+                    player.addPotionEffect(new EffectInstance(Effects.SLOWNESS, 24000, 1));
+                    player.addPotionEffect(new EffectInstance(Effects.MINING_FATIGUE, 24000, 1));
+                } else if (daysLeft <= 365) {
+                    player.addPotionEffect(new EffectInstance(Effects.WEAKNESS, 24000, 1));
+                    player.addPotionEffect(new EffectInstance(Effects.SLOWNESS, 24000, 0));
+                    player.addPotionEffect(new EffectInstance(Effects.MINING_FATIGUE, 24000, 0));
+                } else if (daysLeft <= 3650) {
+                    player.addPotionEffect(new EffectInstance(Effects.WEAKNESS, 24000, 0));
+                }
+            }
+
+            // После полного истощения ослабления поддерживаются постоянно,
+            // но обновляются раз в минуту игрового времени, а не каждый тик.
+            if (data.getLifetimeDays() <= 0 && player.ticksExisted % 1200 == 0) {
+                player.addPotionEffect(new EffectInstance(Effects.WEAKNESS, 2400, 1));
+                player.addPotionEffect(new EffectInstance(Effects.SLOWNESS, 2400, 1));
+                player.addPotionEffect(new EffectInstance(Effects.MINING_FATIGUE, 2400, 1));
+            }
+
             if (data.isMeditating() && player.ticksExisted % 20 == 0) {
                 net.minecraft.util.math.vector.Vector3d motion = player.getMotion();
                 boolean still = player.isAlive() && !player.isSprinting()
@@ -70,6 +110,7 @@ public class CultivationEvents {
                 } else {
                     int before = data.getQi();
                     data.addQi(data.getMeditationGain());
+                    if (player.ticksExisted % 100 == 0) data.recordMeditationPractice();
                     int gained = data.getQi() - before;
                     player.sendStatusMessage(new StringTextComponent(
                             "§bМедитация: +" + gained + " Ци §7(" + data.getQi() + "/" + data.getMaxQi() + ")"), true);
@@ -96,22 +137,33 @@ public class CultivationEvents {
                             * (Math.PI / 180.0D);
                     double angle = baseAngle + index * (Math.PI * 2.0D / 3.0D);
                     double radius = 3.0D + (index % 2) * 1.5D;
-                    double sx = data.getTribulationX() + Math.cos(angle) * radius;
-                    double sz = data.getTribulationZ() + Math.sin(angle) * radius;
                     ServerWorld world = (ServerWorld) player.world;
+                    double sx;
+                    double sy;
+                    double sz;
 
                     if (warningIndex >= 0) {
-                        world.spawnParticle(ParticleTypes.CRIT, sx, data.getTribulationY() + 0.2D,
+                        // Новая метка привязывается к текущему положению игрока.
+                        // После появления метки точка фиксируется до удара, чтобы уклонение
+                        // оставалось возможным и молния не "догоняла" игрока.
+                        sx = player.getPosX() + Math.cos(angle) * radius;
+                        sy = player.getPosY();
+                        sz = player.getPosZ() + Math.sin(angle) * radius;
+                        data.setNextLightningPosition(sx, sy, sz);
+                        world.spawnParticle(ParticleTypes.CRIT, sx, sy + 0.2D,
                                 sz, 22, 0.35D, 0.45D, 0.35D, 0.02D);
                         world.playSound(null, player.getPosition(), SoundEvents.BLOCK_BEACON_AMBIENT,
                                 SoundCategory.PLAYERS, 0.7F, 0.8F);
                         player.sendStatusMessage(new StringTextComponent(
                                 "§bМетка молнии! Посмотрите на неё и нажмите Left Alt для уворота назад."), true);
                     } else {
+                        sx = data.getNextLightningX();
+                        sy = data.getNextLightningY();
+                        sz = data.getNextLightningZ();
                         LightningBoltEntity bolt = new LightningBoltEntity(EntityType.LIGHTNING_BOLT, world);
-                        bolt.setPosition(sx, data.getTribulationY(), sz);
+                        bolt.setPosition(sx, sy, sz);
                         world.addEntity(bolt);
-                        if (player.getDistanceSq(sx, data.getTribulationY(), sz) < 16.0D) {
+                        if (player.getDistanceSq(sx, sy, sz) < 16.0D) {
                             data.failTribulation();
                             player.sendStatusMessage(new StringTextComponent(
                                     "§cНебесная кара провалена! Потеряна Ци, меридианы повреждены."), true);

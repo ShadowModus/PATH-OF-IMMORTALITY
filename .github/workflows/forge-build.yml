@@ -2,7 +2,7 @@ name: PATH OF IMMORTALITY - Forge build
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/stage-one-stability]
   workflow_dispatch:
 
 permissions:

@@ -9,11 +9,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.UUID;
 
 /** Глобальная история древних сект. Хранится в данных главного мира. */
 public class AncientSectWorldData extends WorldSavedData {
     public static final String DATA_NAME = "pathofimmortality_ancient_sects";
-    private static final int DATA_VERSION = 1;
+    private static final int DATA_VERSION = 4;
     private final List<AncientSectRecord> sects = new ArrayList<>();
 
     public AncientSectWorldData() { super(DATA_NAME); }
@@ -93,6 +94,41 @@ public class AncientSectWorldData extends WorldSavedData {
         if (sect != null && !sect.discovered) { sect.discovered = true; markDirty(); }
     }
 
+    /** Регистрирует шаг индивидуального испытания наследия. */
+    public int advanceInheritanceTrial(String id, UUID playerId, int pillar, int[] sequence) {
+        AncientSectRecord sect = getSect(id);
+        if (sect == null || sect.claimed || sequence == null || sequence.length == 0) return -2;
+        String owner = playerId.toString();
+        if (!owner.equals(sect.trialOwner)) {
+            sect.trialOwner = owner;
+            sect.trialProgress = 0;
+        }
+        if (sect.trialProgress >= sequence.length) return sequence.length;
+        if (sequence[sect.trialProgress] != pillar) {
+            sect.trialProgress = pillar == sequence[0] ? 1 : 0;
+            markDirty();
+            return -1;
+        }
+        sect.trialProgress++;
+        markDirty();
+        return sect.trialProgress;
+    }
+
+    public int getInheritanceTrialProgress(String id, UUID playerId) {
+        AncientSectRecord sect = getSect(id);
+        return sect != null && playerId.toString().equals(sect.trialOwner) ? sect.trialProgress : 0;
+    }
+
+    public boolean claimInheritance(String id, UUID playerId) {
+        AncientSectRecord sect = getSect(id);
+        if (sect == null || sect.claimed || sect.trialProgress < 4
+                || !playerId.toString().equals(sect.trialOwner)) return false;
+        sect.claimed = true;
+        sect.claimedBy = playerId.toString();
+        markDirty();
+        return true;
+    }
+
     @Override
     public CompoundNBT write(CompoundNBT tag) {
         tag.putInt("DataVersion", DATA_VERSION);
@@ -105,8 +141,17 @@ public class AncientSectWorldData extends WorldSavedData {
     @Override
     public void read(CompoundNBT tag) {
         sects.clear();
+        int savedVersion = tag.getInt("DataVersion");
         ListNBT list = tag.getList("AncientSects", 10);
-        for (int i = 0; i < list.size(); i++) sects.add(AncientSectRecord.load(list.getCompound(i)));
+        for (int i = 0; i < list.size(); i++) {
+            AncientSectRecord sect = AncientSectRecord.load(list.getCompound(i));
+            // Версии до 3 использовали ненадёжный запуск генерации: флаг Generated
+            // мог сохраниться, хотя постройка фактически не появилась. Повторно
+            // разрешаем генерацию, сохраняя координаты, историю и открытия сект.
+            if (savedVersion < 3) sect.generated = false;
+            sects.add(sect);
+        }
+        if (savedVersion < DATA_VERSION) markDirty();
     }
 
     /** Одна историческая организация и её наследие. */
@@ -114,9 +159,14 @@ public class AncientSectWorldData extends WorldSavedData {
         public final String id, name, founder, founderRealm, status, era, history;
         public final String legacyName, lostTechnique, landmark;
         public int x, z;
-        public final int y;
+        public int y;
         private boolean discovered;
         private boolean generated;
+        private boolean started;
+        private String trialOwner = "";
+        private int trialProgress = 0;
+        private boolean claimed = false;
+        private String claimedBy = "";
 
         public AncientSectRecord(String id, String name, String founder, String founderRealm,
                                  String status, String era, String history, String legacyName,
@@ -143,7 +193,17 @@ public class AncientSectWorldData extends WorldSavedData {
 
         public boolean isDiscovered() { return discovered; }
         public boolean isGenerated() { return generated; }
+        public boolean isClaimed() { return claimed; }
+        public String getClaimedBy() { return claimedBy; }
+        public void setGeneratedPosition(BlockPos position) {
+            this.x = position.getX();
+            this.y = position.getY();
+            this.z = position.getZ();
+        }
         public void markGenerated() { generated = true; }
+        /** Площадка выбрана и стройка начата; нужно, чтобы продолжить после перезахода. */
+        public boolean isStarted() { return started; }
+        public void markStarted() { started = true; }
         public BlockPos getPosition() { return new BlockPos(x, y, z); }
 
         private CompoundNBT save() {
@@ -152,16 +212,25 @@ public class AncientSectWorldData extends WorldSavedData {
             tag.putString("FounderRealm", founderRealm); tag.putString("Status", status);
             tag.putString("Era", era); tag.putString("History", history); tag.putString("LegacyName", legacyName);
             tag.putString("LostTechnique", lostTechnique); tag.putString("Landmark", landmark);
-            tag.putInt("X", x); tag.putInt("Y", y); tag.putInt("Z", z); tag.putBoolean("Discovered", discovered); tag.putBoolean("Generated", generated);
+            tag.putInt("X", x); tag.putInt("Y", y); tag.putInt("Z", z);
+            tag.putBoolean("Discovered", discovered); tag.putBoolean("Generated", generated); tag.putBoolean("Started", started);
+            tag.putString("TrialOwner", trialOwner); tag.putInt("TrialProgress", trialProgress);
+            tag.putBoolean("Claimed", claimed); tag.putString("ClaimedBy", claimedBy);
             return tag;
         }
 
         private static AncientSectRecord load(CompoundNBT tag) {
-            return new AncientSectRecord(tag.getString("Id"), tag.getString("Name"), tag.getString("Founder"),
+            AncientSectRecord sect = new AncientSectRecord(tag.getString("Id"), tag.getString("Name"), tag.getString("Founder"),
                     tag.getString("FounderRealm"), tag.getString("Status"), tag.getString("Era"),
                     tag.getString("History"), tag.getString("LegacyName"), tag.getString("LostTechnique"),
                     tag.getString("Landmark"), tag.getInt("X"), tag.getInt("Y"), tag.getInt("Z"),
                     tag.getBoolean("Discovered"), tag.getBoolean("Generated"));
+            sect.trialOwner = tag.getString("TrialOwner");
+            sect.trialProgress = Math.max(0, Math.min(4, tag.getInt("TrialProgress")));
+            sect.claimed = tag.getBoolean("Claimed");
+            sect.started = tag.getBoolean("Started");
+            sect.claimedBy = tag.getString("ClaimedBy");
+            return sect;
         }
     }
 }

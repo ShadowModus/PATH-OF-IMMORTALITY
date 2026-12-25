@@ -9,6 +9,7 @@ import ru.pathofimmortality.entity.AncientGuardianEntity;
 
 /** Бронированная модель четырёх вариантов древнего хранителя. */
 public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
+    private int currentVariant = AncientGuardianEntity.JADE;
     private final ModelRenderer body = new ModelRenderer(this, 0, 0);
     private final ModelRenderer head = new ModelRenderer(this, 0, 32);
     private final ModelRenderer leftArm = new ModelRenderer(this, 40, 32);
@@ -39,6 +40,34 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
     private final ModelRenderer voidShardRight = new ModelRenderer(this, 32, 96);
     private final ModelRenderer swordBlade = new ModelRenderer(this, 48, 96);
     private final ModelRenderer swordGuard = new ModelRenderer(this, 56, 96);
+    private final ModelRenderer jadeMantle = new ModelRenderer(this, 80, 96);
+    private final ModelRenderer thunderCrown = new ModelRenderer(this, 96, 96);
+    private final ModelRenderer voidHaloLeft = new ModelRenderer(this, 112, 80);
+    private final ModelRenderer voidHaloRight = new ModelRenderer(this, 112, 80);
+    private final ModelRenderer swordBackplate = new ModelRenderer(this, 80, 112);
+    private final ModelRenderer jadePauldronLeft = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer jadePauldronRight = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer jadeTasselLeft = new ModelRenderer(this, 0, 96);
+    private final ModelRenderer jadeTasselRight = new ModelRenderer(this, 0, 96);
+    private final ModelRenderer thunderMantle = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer thunderSpireLeft = new ModelRenderer(this, 104, 0);
+    private final ModelRenderer thunderSpireRight = new ModelRenderer(this, 104, 0);
+    private final ModelRenderer voidHaloTop = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer voidHaloBottom = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer voidHaloSideLeft = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer voidHaloSideRight = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer swordSash = new ModelRenderer(this, 0, 96);
+    private final ModelRenderer swordPauldronLeft = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer swordPauldronRight = new ModelRenderer(this, 64, 36);
+    private final ModelRenderer jadeBackPetals = new ModelRenderer(this, 80, 96);
+    private final ModelRenderer jadeBackCore = new ModelRenderer(this, 96, 96);
+    private final ModelRenderer thunderChestSigil = new ModelRenderer(this, 96, 96);
+    private final ModelRenderer thunderArmSpikesLeft = new ModelRenderer(this, 104, 0);
+    private final ModelRenderer thunderArmSpikesRight = new ModelRenderer(this, 104, 0);
+    private final ModelRenderer voidOrbitShardTop = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer voidOrbitShardBottom = new ModelRenderer(this, 32, 96);
+    private final ModelRenderer swordBackBlade = new ModelRenderer(this, 48, 96);
+    private final ModelRenderer swordBackGuard = new ModelRenderer(this, 56, 96);
 
     public AncientGuardianModel() {
         textureWidth = 128;
@@ -117,6 +146,108 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         swordGuard.addBox(-3, 10, -4, 6, 2, 2);
         rightArm.addChild(swordBlade);
         rightArm.addChild(swordGuard);
+
+        // Дополнительные объёмные регалии: нефритовый воротник, грозовой венец,
+        // парящие осколки нимба и широкая спинная пластина мечника.
+        jadeMantle.addBox(-8, -5, 2, 16, 3, 5);
+        jadeMantle.addBox(-6, -7, 3, 12, 2, 4);
+        body.addChild(jadeMantle);
+        thunderCrown.addBox(-6, -12, -2, 12, 2, 4);
+        thunderCrown.addBox(-4, -15, -1, 2, 4, 2);
+        thunderCrown.addBox(2, -15, -1, 2, 4, 2);
+        head.addChild(thunderCrown);
+        voidHaloLeft.addBox(-2, -3, -1, 4, 8, 2);
+        voidHaloLeft.setRotationPoint(8, -5, 2);
+        voidHaloRight.addBox(-2, -3, -1, 4, 8, 2);
+        voidHaloRight.setRotationPoint(-8, -5, 2);
+        body.addChild(voidHaloLeft);
+        body.addChild(voidHaloRight);
+        swordBackplate.addBox(-6, -8, 3, 12, 13, 2);
+        swordBackplate.addBox(-2, -12, 3, 4, 5, 2);
+        body.addChild(swordBackplate);
+
+        // Нефритовый хранитель: широкие лепестковые наплечники и парные подвесы.
+        jadePauldronLeft.addBox(-4, -4, -4, 8, 4, 8);
+        jadePauldronLeft.setRotationPoint(7, -3, 0);
+        jadePauldronRight.addBox(-4, -4, -4, 8, 4, 8);
+        jadePauldronRight.setRotationPoint(-7, -3, 0);
+        leftArm.addChild(jadePauldronLeft);
+        rightArm.addChild(jadePauldronRight);
+        jadeTasselLeft.addBox(-1, 0, 0, 2, 13, 1);
+        jadeTasselLeft.setRotationPoint(5, 5, -4);
+        jadeTasselRight.addBox(-1, 0, 0, 2, 13, 1);
+        jadeTasselRight.setRotationPoint(-5, 5, -4);
+        body.addChild(jadeTasselLeft);
+        body.addChild(jadeTasselRight);
+
+        // Грозовой хранитель: тяжёлый воротник и высокие рога-всплески.
+        thunderMantle.addBox(-8, -6, -4, 16, 4, 8);
+        body.addChild(thunderMantle);
+        thunderSpireLeft.addBox(-1, -9, -1, 3, 10, 3);
+        thunderSpireLeft.setRotationPoint(4, -7, 0);
+        thunderSpireLeft.rotateAngleZ = -0.22F;
+        thunderSpireRight.addBox(-2, -9, -1, 3, 10, 3);
+        thunderSpireRight.setRotationPoint(-4, -7, 0);
+        thunderSpireRight.rotateAngleZ = 0.22F;
+        head.addChild(thunderSpireLeft);
+        head.addChild(thunderSpireRight);
+
+        // Хранитель Пустоты: замкнутый сегментированный нимб за головой.
+        voidHaloTop.addBox(-7, -2, 0, 14, 3, 2);
+        voidHaloTop.setRotationPoint(0, -13, 5);
+        voidHaloBottom.addBox(-7, -1, 0, 14, 3, 2);
+        voidHaloBottom.setRotationPoint(0, 3, 5);
+        voidHaloSideLeft.addBox(-2, -6, 0, 3, 12, 2);
+        voidHaloSideLeft.setRotationPoint(7, -4, 5);
+        voidHaloSideRight.addBox(-1, -6, 0, 3, 12, 2);
+        voidHaloSideRight.setRotationPoint(-7, -4, 5);
+        head.addChild(voidHaloTop);
+        head.addChild(voidHaloBottom);
+        head.addChild(voidHaloSideLeft);
+        head.addChild(voidHaloSideRight);
+
+        // Мечник: длинная наплечная лента и массивные асимметричные наплечники.
+        swordSash.addBox(-6, -1, 3, 12, 15, 1);
+        swordSash.rotateAngleZ = -0.10F;
+        body.addChild(swordSash);
+        swordPauldronLeft.addBox(-4, -3, -4, 8, 5, 8);
+        swordPauldronLeft.setRotationPoint(7, -3, 0);
+        swordPauldronRight.addBox(-4, -3, -4, 8, 5, 8);
+        swordPauldronRight.setRotationPoint(-7, -3, 0);
+        leftArm.addChild(swordPauldronLeft);
+        rightArm.addChild(swordPauldronRight);
+
+        // Нефритовый хранитель: веер из крупных каменных лепестков за спиной.
+        jadeBackPetals.addBox(-10, -7, 4, 20, 9, 2);
+        jadeBackPetals.addBox(-8, -11, 5, 16, 6, 2);
+        jadeBackPetals.addBox(-6, -14, 5, 12, 4, 2);
+        jadeBackCore.addBox(-2, -5, 6, 4, 5, 2);
+        body.addChild(jadeBackPetals);
+        body.addChild(jadeBackCore);
+
+        // Грозовой хранитель: нагрудная печать и шипы на внешней стороне рук.
+        thunderChestSigil.addBox(-3, -5, -5, 6, 7, 1);
+        body.addChild(thunderChestSigil);
+        thunderArmSpikesLeft.addBox(-4, -5, -2, 4, 7, 4);
+        thunderArmSpikesLeft.setRotationPoint(1, -2, 0);
+        thunderArmSpikesRight.addBox(0, -5, -2, 4, 7, 4);
+        thunderArmSpikesRight.setRotationPoint(-1, -2, 0);
+        leftArm.addChild(thunderArmSpikesLeft);
+        rightArm.addChild(thunderArmSpikesRight);
+
+        // Хранитель Пустоты: два дополнительных фрагмента, вращающихся вокруг нимба.
+        voidOrbitShardTop.addBox(-2, -2, -1, 4, 5, 3);
+        voidOrbitShardTop.setRotationPoint(0, -14, 5);
+        voidOrbitShardBottom.addBox(-2, -2, -1, 4, 5, 3);
+        voidOrbitShardBottom.setRotationPoint(0, 7, 5);
+        body.addChild(voidOrbitShardTop);
+        body.addChild(voidOrbitShardBottom);
+
+        // Мечник: длинный реликтовый клинок и гарда за спиной.
+        swordBackBlade.addBox(-1, -15, 5, 2, 21, 1);
+        swordBackGuard.addBox(-4, -5, 4, 8, 2, 3);
+        body.addChild(swordBackBlade);
+        body.addChild(swordBackGuard);
     }
 
     @Override
@@ -136,6 +267,7 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
 
         int variant = entity instanceof AncientGuardianEntity
                 ? ((AncientGuardianEntity) entity).getGuardianVariant() : AncientGuardianEntity.JADE;
+        currentVariant = variant;
         jadeCrest.showModel = variant == AncientGuardianEntity.JADE;
         leftHorn.showModel = variant == AncientGuardianEntity.THUNDER || variant == AncientGuardianEntity.VOID;
         rightHorn.showModel = leftHorn.showModel;
@@ -145,10 +277,50 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
         faceGuard.showModel = variant == AncientGuardianEntity.SWORD;
         swordBlade.showModel = variant == AncientGuardianEntity.SWORD;
         swordGuard.showModel = variant == AncientGuardianEntity.SWORD;
+        jadeMantle.showModel = variant == AncientGuardianEntity.JADE;
+        thunderCrown.showModel = variant == AncientGuardianEntity.THUNDER;
+        voidHaloLeft.showModel = variant == AncientGuardianEntity.VOID;
+        voidHaloRight.showModel = variant == AncientGuardianEntity.VOID;
+        swordBackplate.showModel = variant == AncientGuardianEntity.SWORD;
+        jadePauldronLeft.showModel = variant == AncientGuardianEntity.JADE;
+        jadePauldronRight.showModel = variant == AncientGuardianEntity.JADE;
+        jadeTasselLeft.showModel = variant == AncientGuardianEntity.JADE;
+        jadeTasselRight.showModel = variant == AncientGuardianEntity.JADE;
+        thunderMantle.showModel = variant == AncientGuardianEntity.THUNDER;
+        thunderSpireLeft.showModel = variant == AncientGuardianEntity.THUNDER;
+        thunderSpireRight.showModel = variant == AncientGuardianEntity.THUNDER;
+        voidHaloTop.showModel = variant == AncientGuardianEntity.VOID;
+        voidHaloBottom.showModel = variant == AncientGuardianEntity.VOID;
+        voidHaloSideLeft.showModel = variant == AncientGuardianEntity.VOID;
+        voidHaloSideRight.showModel = variant == AncientGuardianEntity.VOID;
+        swordSash.showModel = variant == AncientGuardianEntity.SWORD;
+        swordPauldronLeft.showModel = variant == AncientGuardianEntity.SWORD;
+        swordPauldronRight.showModel = variant == AncientGuardianEntity.SWORD;
+        jadeBackPetals.showModel = variant == AncientGuardianEntity.JADE;
+        jadeBackCore.showModel = variant == AncientGuardianEntity.JADE;
+        thunderChestSigil.showModel = variant == AncientGuardianEntity.THUNDER;
+        thunderArmSpikesLeft.showModel = variant == AncientGuardianEntity.THUNDER;
+        thunderArmSpikesRight.showModel = variant == AncientGuardianEntity.THUNDER;
+        voidOrbitShardTop.showModel = variant == AncientGuardianEntity.VOID;
+        voidOrbitShardBottom.showModel = variant == AncientGuardianEntity.VOID;
+        swordBackBlade.showModel = variant == AncientGuardianEntity.SWORD;
+        swordBackGuard.showModel = variant == AncientGuardianEntity.SWORD;
 
         voidCape.rotateAngleY = (float) Math.sin(age * 0.12F) * 0.08F;
         voidShardLeft.rotateAngleZ = (float) Math.sin(age * 0.11F) * 0.10F;
         voidShardRight.rotateAngleZ = -(float) Math.sin(age * 0.11F) * 0.10F;
+        jadeTasselLeft.rotateAngleZ = (float) Math.sin(age * 0.09F) * 0.045F;
+        jadeTasselRight.rotateAngleZ = -(float) Math.sin(age * 0.09F) * 0.045F;
+        swordSash.rotateAngleX = (float) Math.sin(age * 0.07F) * 0.035F;
+        voidHaloTop.rotateAngleZ = (float) Math.sin(age * 0.045F) * 0.025F;
+        voidHaloBottom.rotateAngleZ = -voidHaloTop.rotateAngleZ;
+        jadeBackPetals.rotateAngleZ = (float) Math.sin(age * 0.055F) * 0.025F;
+        jadeBackCore.rotateAngleY = (float) Math.sin(age * 0.08F) * 0.04F;
+        thunderArmSpikesLeft.rotateAngleZ = (float) Math.sin(age * 0.07F) * 0.025F;
+        thunderArmSpikesRight.rotateAngleZ = -(float) Math.sin(age * 0.07F) * 0.025F;
+        voidOrbitShardTop.rotateAngleY = age * 0.035F;
+        voidOrbitShardBottom.rotateAngleY = -age * 0.035F;
+        swordBackBlade.rotateAngleZ = (float) Math.sin(age * 0.045F) * 0.018F;
 
         if (entity instanceof AncientGuardianEntity) {
             int animation = ((AncientGuardianEntity) entity).getSkillAnimation();
@@ -169,11 +341,21 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
     @Override
     public void render(MatrixStack stack, IVertexBuilder vertices, int light, int overlay,
                        float red, float green, float blue, float alpha) {
+        float scaleX = 1.0F;
+        float scaleY = 1.0F;
+        if (currentVariant == AncientGuardianEntity.JADE) { scaleX = 1.18F; scaleY = 1.02F; }
+        else if (currentVariant == AncientGuardianEntity.THUNDER) { scaleX = 1.12F; scaleY = 1.16F; }
+        else if (currentVariant == AncientGuardianEntity.VOID) { scaleX = 0.86F; scaleY = 1.12F; }
+        else if (currentVariant == AncientGuardianEntity.SWORD) { scaleX = 0.94F; scaleY = 1.10F; }
+        stack.push();
+        stack.translate(0.0D, 1.5D * (1.0D - scaleY), 0.0D);
+        stack.scale(scaleX, scaleY, scaleX);
         body.render(stack, vertices, light, overlay, red, green, blue, alpha);
         head.render(stack, vertices, light, overlay, red, green, blue, alpha);
         leftArm.render(stack, vertices, light, overlay, red, green, blue, alpha);
         rightArm.render(stack, vertices, light, overlay, red, green, blue, alpha);
         leftLeg.render(stack, vertices, light, overlay, red, green, blue, alpha);
         rightLeg.render(stack, vertices, light, overlay, red, green, blue, alpha);
+        stack.pop();
     }
 }
