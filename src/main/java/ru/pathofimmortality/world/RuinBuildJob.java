@@ -214,6 +214,8 @@ final class RuinBuildJob {
 
     /** Высота грунта без учёта деревьев, травы и снега. Для воды - уровень поверхности. */
     private int groundHeight(int x, int z) {
+        // getHeight не подгружает чанк и для выгруженного возвращает 0, а мы работаем несколько тиков.
+        world.getChunk(x >> 4, z >> 4);
         BlockPos.Mutable pos = new BlockPos.Mutable(x,
                 world.getHeight(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
         while (pos.getY() > 1) {

@@ -7,6 +7,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.gen.Heightmap;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -18,6 +19,7 @@ import ru.pathofimmortality.PathOfImmortality;
 import ru.pathofimmortality.entity.AncientGuardianEntity;
 import ru.pathofimmortality.registry.ModBlocks;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -29,17 +31,18 @@ public final class RuinSelfTest {
     private static final Logger LOGGER = LogManager.getLogger();
     private static final boolean ENABLED = Boolean.getBoolean("poi.selftest");
     private static int ticks, failures, doneAt;
-    private static long tickStart, slowest;
+    private static long lastEnd, slowest;
 
     private RuinSelfTest() { }
 
     @SubscribeEvent
     public static void onTick(TickEvent.ServerTickEvent event) {
         if (!ENABLED) return;
-        if (event.phase == TickEvent.Phase.START) {
-            tickStart = System.nanoTime();
-            return;
-        }
+        if (event.phase != TickEvent.Phase.END) return;
+        // Интервал между концами тиков: в норме 50 мс, всё сверх этого - задержка.
+        long now = System.nanoTime();
+        long interval = lastEnd == 0 ? 0 : now - lastEnd;
+        lastEnd = now;
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         ServerWorld world = server.getWorld(World.OVERWORLD);
         AncientSectWorldData data = world.getSavedData().getOrCreate(
@@ -51,7 +54,7 @@ public final class RuinSelfTest {
                 AncientRuinGenerator.enqueue(world, data, sect);
             }
         }
-        if (ticks > 20 && doneAt == 0) slowest = Math.max(slowest, System.nanoTime() - tickStart);
+        if (ticks > 20 && doneAt == 0) slowest = Math.max(slowest, interval);
         boolean all = data.getSects().stream().allMatch(AncientSectWorldData.AncientSectRecord::isGenerated);
         if (ticks > 20 && all && doneAt == 0) doneAt = ticks;
         boolean timeout = ticks > 24000;
@@ -72,6 +75,19 @@ public final class RuinSelfTest {
         for (int x = (c.getX() - 40) >> 4; x <= (c.getX() + 40) >> 4; x++) {
             for (int z = (c.getZ() - 40) >> 4; z <= (c.getZ() + 40) >> 4; z++) world.getChunk(x, z);
         }
+        // Пол должен соответствовать местности вокруг, а не уходить под землю.
+        int[] around = new int[16];
+        for (int i = 0; i < around.length; i++) {
+            double angle = i * Math.PI / 8;
+            int x = c.getX() + (int) (Math.cos(angle) * 48);
+            int z = c.getZ() + (int) (Math.sin(angle) * 48);
+            world.getChunk(x >> 4, z >> 4);
+            around[i] = world.getHeight(Heightmap.Type.OCEAN_FLOOR, x, z);
+        }
+        Arrays.sort(around);
+        LOGGER.info("POI-SELFTEST {} floor y={}, ground around: min={} median={} max={}",
+                id, c.getY(), around[0], around[8], around[15]);
+        check(id + " floor matches terrain", c.getY() >= around[0] - 8 && c.getY() <= around[15] + 8);
         List<RuinTemplate.Entry> blocks = RuinTemplate.load(id);
         int same = 0;
         for (RuinTemplate.Entry e : blocks) {
