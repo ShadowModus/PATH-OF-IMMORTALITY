@@ -233,6 +233,7 @@ public final class AncientRuinGenerator {
         buildGateAndProcessionalRoad(world, c, p);
         buildCornerPagodas(world, c, p);
         buildCourtyard(world, c, p, random);
+        buildSectIdentityFeature(world, c, p, id);
         buildSectMonument(world, c, p);
         buildSurfaceTreasures(world, c, id, random);
         buildHallInterior(world, c, p, id);
@@ -534,6 +535,78 @@ public final class AncientRuinGenerator {
             }
         }
         w.setBlockState(c.add(0, 13, 0), p.lamp, 3);
+    }
+
+    /**
+     * У каждой древней секты есть собственный архитектурный знак.
+     * Эти элементы меняют силуэт и планировку комплекса, а не только палитру.
+     */
+    private static void buildSectIdentityFeature(ServerWorld w, BlockPos c, Palette p, String id) {
+        if ("jade_lotus".equals(id)) {
+            // Нефритовый сад: два бассейна, островки и переход через воду.
+            for (int side : new int[]{-1, 1}) {
+                int cx = side * 12;
+                for (int x = -3; x <= 3; x++) for (int z = -4; z <= 4; z++) {
+                    boolean rim = Math.abs(x) == 3 || Math.abs(z) == 4;
+                    w.setBlockState(c.add(cx + x, 0, 5 + z),
+                            rim ? p.trim : Blocks.WATER.getDefaultState(), 2);
+                    if (rim && (x + z) % 3 == 0)
+                        w.setBlockState(c.add(cx + x, 1, 5 + z), p.weathered, 2);
+                }
+                for (int z = -3; z <= 3; z++)
+                    w.setBlockState(c.add(cx, 1, 5 + z), p.roof, 2);
+                w.setBlockState(c.add(cx, 2, 5), p.core, 3);
+            }
+            for (int z = 1; z <= 9; z++)
+                w.setBlockState(c.add(0, 1, z), z % 2 == 0 ? p.trim : Blocks.STONE_BRICK_SLAB.getDefaultState(), 2);
+        } else if ("heaven_thunder".equals(id)) {
+            // Грозовой алтарь: широкая ступенчатая площадка и четыре громоотвода.
+            for (int y = 0; y <= 3; y++) {
+                int radius = 6 - y;
+                for (int x = -radius; x <= radius; x++)
+                    for (int z = -radius; z <= radius; z++)
+                        w.setBlockState(c.add(x, y, 14 + z), y == 3 ? p.core : p.trim, 2);
+            }
+            for (int x : new int[]{-5, 5}) for (int z : new int[]{9, 19}) {
+                for (int y = 4; y <= 11; y++)
+                    w.setBlockState(c.add(x, y, z), y == 11 ? p.accent : Blocks.OBSIDIAN.getDefaultState(), 2);
+                w.setBlockState(c.add(x, 12, z), Blocks.END_ROD.getDefaultState(), 3);
+            }
+            w.setBlockState(c.add(0, 4, 14), p.lamp, 3);
+        } else if ("void_keepers".equals(id)) {
+            // Печать Пустоты: разомкнутый каменный круг с парящими на стойках осколками.
+            for (int angle = 0; angle < 16; angle++) {
+                double a = angle * Math.PI / 8.0D;
+                int x = (int) Math.round(Math.cos(a) * 8);
+                int z = (int) Math.round(Math.sin(a) * 8) + 8;
+                if (angle == 0 || angle == 7 || angle == 8) continue;
+                w.setBlockState(c.add(x, 2, z), p.trim, 2);
+                w.setBlockState(c.add(x, 3, z), p.accent, 2);
+            }
+            for (int x : new int[]{-8, 8}) for (int z : new int[]{0, 16}) {
+                for (int y = 0; y <= 7; y++)
+                    w.setBlockState(c.add(x, y, z), y == 7 ? p.core : p.column, 2);
+                w.setBlockState(c.add(x, 8, z), Blocks.END_ROD.getDefaultState(), 3);
+            }
+            w.setBlockState(c.add(0, 3, 8), p.lamp, 3);
+        } else {
+            // Зал Меча: тренировочный двор с каменными клинками и дорожкой.
+            for (int z = 2; z <= 16; z++) {
+                w.setBlockState(c.add(0, 0, z), p.trim, 2);
+                if (z % 2 == 0) {
+                    w.setBlockState(c.add(-1, 0, z), p.weathered, 2);
+                    w.setBlockState(c.add(1, 0, z), p.weathered, 2);
+                }
+            }
+            for (int x : new int[]{-10, -5, 5, 10}) {
+                for (int y = 0; y <= 5; y++)
+                    w.setBlockState(c.add(x, y, 12), y == 5 ? p.accent : p.column, 2);
+                w.setBlockState(c.add(x, 6, 12), Blocks.IRON_BARS.getDefaultState(), 2);
+                w.setBlockState(c.add(x, 7, 12), p.roof, 2);
+            }
+            for (int x = -4; x <= 4; x += 2)
+                w.setBlockState(c.add(x, 1, 18), Blocks.STONE_BRICK_WALL.getDefaultState(), 2);
+        }
     }
 
     /** Обставляет главный зал как древнее святилище, а не пустую коробку. */
