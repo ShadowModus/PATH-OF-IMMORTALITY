@@ -3,9 +3,14 @@ package ru.pathofimmortality.entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.entity.ai.goal.FloatGoal;
+import net.minecraft.entity.ai.goal.HurtByTargetGoal;
 import net.minecraft.entity.ai.goal.LookAtGoal;
+import net.minecraft.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.entity.ai.goal.NearestAttackableTargetGoal;
+import net.minecraft.entity.ai.goal.RandomWalkingGoal;
 import net.minecraft.entity.effect.LightningBoltEntity;
-import net.minecraft.entity.monster.ZombieEntity;
+import net.minecraft.entity.monster.MonsterEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.network.datasync.DataParameter;
@@ -14,13 +19,15 @@ import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.particles.ParticleTypes;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.SoundEvents;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.block.BlockState;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
 
 /** Уникальный хранитель древней секты. Вариант определяет внешний вид и боевые умения. */
-public class AncientGuardianEntity extends ZombieEntity {
+public class AncientGuardianEntity extends MonsterEntity {
     public static final int JADE = 0, THUNDER = 1, VOID = 2, SWORD = 3;
     private static final DataParameter<Integer> GUARDIAN_VARIANT =
             EntityDataManager.createKey(AncientGuardianEntity.class, DataSerializers.VARINT);
@@ -49,14 +56,39 @@ public class AncientGuardianEntity extends ZombieEntity {
 
     @Override
     protected void registerGoals() {
-        // Используем проверенные цели и ближний бой ванильного зомби.
-        super.registerGoals();
-        this.goalSelector.addGoal(8, new LookAtGoal(this, PlayerEntity.class, 12.0F));
+        // Самостоятельный набор целей: хранитель больше не получает ИИ зомби.
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, true));
+        this.goalSelector.addGoal(5, new RandomWalkingGoal(this, 0.8D));
+        this.goalSelector.addGoal(6, new LookAtGoal(this, PlayerEntity.class, 12.0F));
+        this.goalSelector.addGoal(7, new net.minecraft.entity.ai.goal.LookRandomlyGoal(this));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, true));
     }
 
     public int getGuardianVariant() { return this.dataManager.get(GUARDIAN_VARIANT); }
     public void setGuardianVariant(int value) { this.dataManager.set(GUARDIAN_VARIANT, Math.max(0, Math.min(3, value))); }
     public int getSkillAnimation() { return this.dataManager.get(SKILL_TICKS); }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return SoundEvents.ENTITY_EVOKER_AMBIENT;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.ENTITY_IRON_GOLEM_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.ENTITY_IRON_GOLEM_DEATH;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(SoundEvents.ENTITY_IRON_GOLEM_STEP, 0.65F, 0.75F + rand.nextFloat() * 0.15F);
+    }
 
     @Override
     public void tick() {

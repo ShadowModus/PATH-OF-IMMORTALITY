@@ -9,6 +9,7 @@ import ru.pathofimmortality.entity.AncientGuardianEntity;
 
 /** Бронированная модель четырёх вариантов древнего хранителя. */
 public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
+    private int currentVariant = AncientGuardianEntity.JADE;
     private final ModelRenderer body = new ModelRenderer(this, 0, 0);
     private final ModelRenderer head = new ModelRenderer(this, 0, 32);
     private final ModelRenderer leftArm = new ModelRenderer(this, 40, 32);
@@ -266,6 +267,7 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
 
         int variant = entity instanceof AncientGuardianEntity
                 ? ((AncientGuardianEntity) entity).getGuardianVariant() : AncientGuardianEntity.JADE;
+        currentVariant = variant;
         jadeCrest.showModel = variant == AncientGuardianEntity.JADE;
         leftHorn.showModel = variant == AncientGuardianEntity.THUNDER || variant == AncientGuardianEntity.VOID;
         rightHorn.showModel = leftHorn.showModel;
@@ -339,11 +341,21 @@ public class AncientGuardianModel<T extends Entity> extends EntityModel<T> {
     @Override
     public void render(MatrixStack stack, IVertexBuilder vertices, int light, int overlay,
                        float red, float green, float blue, float alpha) {
+        float scaleX = 1.0F;
+        float scaleY = 1.0F;
+        if (currentVariant == AncientGuardianEntity.JADE) { scaleX = 1.18F; scaleY = 1.02F; }
+        else if (currentVariant == AncientGuardianEntity.THUNDER) { scaleX = 1.12F; scaleY = 1.16F; }
+        else if (currentVariant == AncientGuardianEntity.VOID) { scaleX = 0.86F; scaleY = 1.12F; }
+        else if (currentVariant == AncientGuardianEntity.SWORD) { scaleX = 0.94F; scaleY = 1.10F; }
+        stack.push();
+        stack.translate(0.0D, 1.5D * (1.0D - scaleY), 0.0D);
+        stack.scale(scaleX, scaleY, scaleX);
         body.render(stack, vertices, light, overlay, red, green, blue, alpha);
         head.render(stack, vertices, light, overlay, red, green, blue, alpha);
         leftArm.render(stack, vertices, light, overlay, red, green, blue, alpha);
         rightArm.render(stack, vertices, light, overlay, red, green, blue, alpha);
         leftLeg.render(stack, vertices, light, overlay, red, green, blue, alpha);
         rightLeg.render(stack, vertices, light, overlay, red, green, blue, alpha);
+        stack.pop();
     }
 }

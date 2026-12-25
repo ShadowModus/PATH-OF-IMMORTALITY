@@ -26,16 +26,16 @@ public class CultivationScreen extends Screen {
     @Override
     protected void init() {
         int left = (width - 360) / 2;
-        int top = (height - 238) / 2;
-        nextPathButton = addButton(new Button(left + 14, top + 207, 70, 20,
+        int top = (height - 272) / 2;
+        nextPathButton = addButton(new Button(left + 14, top + 242, 70, 20,
                 new StringTextComponent("Далее"), b -> pathChoiceIndex = (pathChoiceIndex + 1) % 8));
-        choosePathButton = addButton(new Button(left + 87, top + 207, 75, 20,
+        choosePathButton = addButton(new Button(left + 87, top + 242, 75, 20,
                 new StringTextComponent("Выбрать"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.CHOOSE_PATH_BASE + pathChoiceIndex)));
-        meditationButton = addButton(new Button(left + 168, top + 207, 91, 20,
+        meditationButton = addButton(new Button(left + 168, top + 242, 91, 20,
                 new StringTextComponent(data.meditating ? "Стоп" : "Медитация"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.TOGGLE_MEDITATION)));
-        breakthroughButton = addButton(new Button(left + 265, top + 207, 82, 20,
+        breakthroughButton = addButton(new Button(left + 265, top + 242, 82, 20,
                 new StringTextComponent("Прорыв"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.BREAKTHROUGH)));
         for (int i = 0; i < 8; i++) {
@@ -89,10 +89,10 @@ public class CultivationScreen extends Screen {
 
         renderBackground(matrix);
         int left = (width - 360) / 2;
-        int top = (height - 238) / 2;
+        int top = (height - 272) / 2;
 
         // Обложка, корешок и две страницы раскрытой книги.
-        fill(matrix, left, top, left + 360, top + 238, 0xFF392719);
+        fill(matrix, left, top, left + 360, top + 272, 0xFF392719);
         fill(matrix, left + 3, top + 3, left + 357, top + 235, 0xFF9A713B);
         fill(matrix, left + 7, top + 7, left + 353, top + 231, 0xFF4A3420);
         drawPage(matrix, left + 12, top + 12, left + 174, top + 226);
