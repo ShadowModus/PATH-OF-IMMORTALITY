@@ -2,7 +2,7 @@ name: Ruin self-test (real Forge server)
 
 on:
   push:
-    branches: [feature/beautiful-ruins]
+    branches: [feature/beautiful-ruins, fix/stage-one-stability]
   workflow_dispatch:
 
 permissions:
