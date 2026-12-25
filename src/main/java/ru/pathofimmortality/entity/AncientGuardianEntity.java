@@ -1,5 +1,6 @@
 package ru.pathofimmortality.entity;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.attributes.Attributes;
@@ -130,6 +131,25 @@ public class AncientGuardianEntity extends MonsterEntity {
         }
     }
 
+    @Override
+    public boolean attackEntityAsMob(Entity target) {
+        boolean hit = super.attackEntityAsMob(target);
+        if (hit && !world.isRemote) {
+            playSound(signatureAttackSound(), 0.9F, 0.82F + rand.nextFloat() * 0.24F);
+        }
+        return hit;
+    }
+
+    private SoundEvent signatureAttackSound() {
+        switch (getGuardianVariant()) {
+            case THUNDER: return SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER;
+            case VOID: return SoundEvents.ENTITY_ENDERMAN_TELEPORT;
+            case SWORD: return SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP;
+            case JADE:
+            default: return SoundEvents.BLOCK_BEACON_ACTIVATE;
+        }
+    }
+
     private void useSignatureSkill(LivingEntity target) {
         switch (getGuardianVariant()) {
             case JADE:
@@ -153,7 +173,7 @@ public class AncientGuardianEntity extends MonsterEntity {
                 pulseAt(new Vector3d(target.getPosX(), target.getPosY(), target.getPosZ()), 4.5D, 6.0F);
                 break;
         }
-        playSound(SoundEvents.ENTITY_EVOKER_CAST_SPELL, 1.0F, 0.65F + rand.nextFloat() * 0.2F);
+        playSound(signatureAttackSound(), 1.0F, 0.65F + rand.nextFloat() * 0.2F);
     }
 
     private void pulse(double radius, float damage) {
