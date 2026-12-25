@@ -116,10 +116,12 @@ public final class AncientRuinGenerator {
         PENDING_KEYS.clear();
     }
 
-    /** Половина ширины площадки: шаблоны 45x45, см. tools/build_ruins.py. */
-    private static final int RADIUS = 22;
+    /** Половина ширины площадки: шаблоны 77x77, см. tools/build_ruins.py. */
+    private static final int RADIUS = 38;
     /** Нижний слой шаблона относительно пола владения. */
     private static final int TEMPLATE_BOTTOM = -4;
+    /** Докуда расчищаются холмы и деревья над террасой. */
+    private static final int CLEAR_HEIGHT = 40;
 
     private static void loadBuildChunks(ServerWorld world, BlockPos center) {
         for (int cx = (center.getX() - RADIUS - 2) >> 4; cx <= (center.getX() + RADIUS + 2) >> 4; cx++) {
@@ -150,28 +152,28 @@ public final class AncientRuinGenerator {
     private static BlockPos findBuildSite(ServerWorld world, BlockPos origin) {
         BlockPos best = null;
         int bestScore = Integer.MAX_VALUE;
-        for (int dx = -64; dx <= 64; dx += 32) {
-            for (int dz = -64; dz <= 64; dz += 32) {
+        for (int dx = -32; dx <= 32; dx += 32) {
+            for (int dz = -32; dz <= 32; dz += 32) {
                 int x = origin.getX() + dx;
                 int z = origin.getZ() + dz;
                 loadBuildChunks(world, new BlockPos(x, 0, z));
-                int[] heights = new int[81];
+                int[] heights = new int[225];
                 int wet = 0;
                 int count = 0;
-                for (int sx = -20; sx <= 20; sx += 5) {
-                    for (int sz = -20; sz <= 20; sz += 5) {
+                for (int sx = -35; sx <= 35; sx += 5) {
+                    for (int sz = -35; sz <= 35; sz += 5) {
                         int y = groundHeight(world, x + sx, z + sz);
                         if (!world.getBlockState(new BlockPos(x + sx, y - 1, z + sz)).getFluidState().isEmpty()) wet++;
                         heights[count++] = y;
                     }
                 }
                 Arrays.sort(heights);
-                int spread = heights[72] - heights[8];
+                int spread = heights[202] - heights[22];
                 int score = spread * 10 + wet * 4 + (Math.abs(dx) + Math.abs(dz)) / 16;
                 if (score < bestScore) {
                     bestScore = score;
                     // Не ниже 53: под руиной должны поместиться три яруса подземелья.
-                    int y = Math.max(53, Math.min(200, heights[40]));
+                    int y = Math.max(53, Math.min(200, heights[112]));
                     best = new BlockPos(x, y, z);
                 }
                 if (dx == 0 && dz == 0 && spread <= 3 && wet == 0) return best;
@@ -197,8 +199,23 @@ public final class AncientRuinGenerator {
         if (template == null) throw new IllegalStateException("Missing ruin template " + name);
         BlockPos origin = center.add(-RADIUS, TEMPLATE_BOTTOM, -RADIUS);
         Random random = new Random(world.getSeed() ^ id.hashCode());
+        clearSite(world, center);
         template.func_237152_b_(world, origin, new PlacementSettings(), random);
         buildFoundation(world, center, id, random);
+    }
+
+    /** Убирает только то, что мешает: пустые блоки не переписываются, поэтому это быстро. */
+    private static void clearSite(ServerWorld world, BlockPos center) {
+        BlockPos.Mutable pos = new BlockPos.Mutable();
+        for (int dx = -RADIUS; dx <= RADIUS; dx++) {
+            for (int dz = -RADIUS; dz <= RADIUS; dz++) {
+                if (2 * RADIUS - Math.abs(dx) - Math.abs(dz) < 10) continue;
+                for (int dy = CLEAR_HEIGHT; dy >= 0; dy--) {
+                    pos.setPos(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                    if (!world.isAirBlock(pos)) world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2 | 16);
+                }
+            }
+        }
     }
 
     /** Продолжает основание террасы вниз до грунта, расширяя его уступами к подножию. */
@@ -211,7 +228,7 @@ public final class AncientRuinGenerator {
         int top = center.getY() + TEMPLATE_BOTTOM - 1;
         for (int dx = -RADIUS; dx <= RADIUS; dx++) {
             for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-                if (world.isAirBlock(center.add(dx, TEMPLATE_BOTTOM, dz))) continue; // срезанные углы
+                if (world.isAirBlock(center.add(dx, TEMPLATE_BOTTOM, dz))) continue; // срезанные углы шаблона
                 for (int y = top; y > top - 40 && y > 1; y--) {
                     BlockPos pos = new BlockPos(center.getX() + dx, y, center.getZ() + dz);
                     BlockState old = world.getBlockState(pos);
