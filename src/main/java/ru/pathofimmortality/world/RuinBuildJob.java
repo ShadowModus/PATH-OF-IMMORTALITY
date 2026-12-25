@@ -36,6 +36,8 @@ final class RuinBuildJob {
     /** Нижний слой шаблона относительно пола владения. */
     static final int TEMPLATE_BOTTOM = -4;
     private static final int CLEAR_HEIGHT = 40;
+    /** Сетка проверки построек через один блок: быстрее, но достаточно плотная для домов и стен. */
+    private static final int SURVEY_STRIDE = 2;
     /** Бюджет работы за один тик. */
     private static final long TICK_BUDGET_NANOS = 20_000_000L;
     /** Чанк, где игрок провёл больше 5 минут, считаем обжитым. */
@@ -179,9 +181,10 @@ final class RuinBuildJob {
             return;
         }
         int column = cursor - heights.length;
-        int size = 2 * RADIUS + 1;
-        int x = c.getX() - RADIUS + column / size;
-        int z = c.getZ() - RADIUS + column % size;
+        int sampleSize = (2 * RADIUS) / SURVEY_STRIDE + 1;
+        int scanColumns = sampleSize * sampleSize;
+        int x = c.getX() - RADIUS + (column / sampleSize) * SURVEY_STRIDE;
+        int z = c.getZ() - RADIUS + (column % sampleSize) * SURVEY_STRIDE;
         BlockPos.Mutable pos = new BlockPos.Mutable();
         for (int y = Math.max(1, center.getY() - 48); y <= center.getY() + CLEAR_HEIGHT; y++) {
             pos.setPos(x, y, z);
@@ -190,7 +193,7 @@ final class RuinBuildJob {
                 return;
             }
         }
-        if (++cursor < heights.length + size * size) return;
+        if (++cursor < heights.length + scanColumns) return;
 
         int[] sorted = heights.clone();
         Arrays.sort(sorted);
@@ -203,8 +206,12 @@ final class RuinBuildJob {
                 bestScore = score;
                 best = center;
             }
+            // Быстро принимаем действительно ровную и сухую площадку.
+            if (spread <= 6 && wet <= 3) {
+                startBuilding();
+                return;
+            }
         }
-        // Проверяем все варианты, чтобы выбрать действительно наиболее ровную площадку.
         nextCandidate();
     }
 
