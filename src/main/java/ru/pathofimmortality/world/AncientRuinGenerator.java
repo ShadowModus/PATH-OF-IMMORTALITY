@@ -617,10 +617,10 @@ public final class AncientRuinGenerator {
             BlockState altar = ModBlocks.SPIRIT_ALTAR.get().getDefaultState();
             BlockState jadeSlab = ModBlocks.JADE_SLAB.get().getDefaultState();
             if ("jade_lotus".equals(id)) return new Palette(
-                    jadeBrick, runeStone, Blocks.PRISMARINE_BRICKS.getDefaultState(),
-                    Blocks.SEA_LANTERN.getDefaultState(), jadeSlab, Blocks.EMERALD_BLOCK.getDefaultState(),
-                    altar, Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
-                    Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(), true);
+                    Blocks.STONE_BRICKS.getDefaultState(), runeStone, Blocks.QUARTZ_PILLAR.getDefaultState(),
+                    Blocks.DARK_PRISMARINE.getDefaultState(), Blocks.STONE_BRICK_SLAB.getDefaultState(),
+                    jadeBrick, altar, Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
+                    Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.LANTERN.getDefaultState(), true);
             if ("heaven_thunder".equals(id)) return new Palette(
                     Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), runeStone,
                     Blocks.OBSIDIAN.getDefaultState(), Blocks.GILDED_BLACKSTONE.getDefaultState(),
@@ -634,8 +634,8 @@ public final class AncientRuinGenerator {
                     Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
                     Blocks.PURPUR_STAIRS.getDefaultState(), Blocks.SOUL_LANTERN.getDefaultState(), false);
             return new Palette(
-                    jadeBrick, runeStone, Blocks.QUARTZ_PILLAR.getDefaultState(),
-                    Blocks.LAPIS_BLOCK.getDefaultState(), jadeSlab, Blocks.LIGHT_BLUE_CONCRETE.getDefaultState(),
+                    Blocks.STONE_BRICKS.getDefaultState(), runeStone, Blocks.QUARTZ_PILLAR.getDefaultState(),
+                    Blocks.LAPIS_BLOCK.getDefaultState(), jadeSlab, jadeBrick,
                     altar, Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
                     Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.LANTERN.getDefaultState(), false);
         }
