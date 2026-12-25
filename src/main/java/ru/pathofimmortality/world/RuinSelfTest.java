@@ -1,0 +1,119 @@
+package ru.pathofimmortality.world;
+
+import net.minecraft.block.Blocks;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.ChestTileEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.server.ServerLifecycleHooks;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import ru.pathofimmortality.PathOfImmortality;
+import ru.pathofimmortality.entity.AncientGuardianEntity;
+import ru.pathofimmortality.registry.ModBlocks;
+
+import java.util.List;
+
+/**
+ * Проверка для CI: запускается только с -Dpoi.selftest=true. Строит все руины
+ * на выделенном сервере, проверяет их и останавливает сервер.
+ */
+@Mod.EventBusSubscriber(modid = PathOfImmortality.MOD_ID)
+public final class RuinSelfTest {
+    private static final Logger LOGGER = LogManager.getLogger();
+    private static final boolean ENABLED = Boolean.getBoolean("poi.selftest");
+    private static int ticks, failures, doneAt;
+    private static long tickStart, slowest;
+
+    private RuinSelfTest() { }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ServerTickEvent event) {
+        if (!ENABLED) return;
+        if (event.phase == TickEvent.Phase.START) {
+            tickStart = System.nanoTime();
+            return;
+        }
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        ServerWorld world = server.getWorld(World.OVERWORLD);
+        AncientSectWorldData data = world.getSavedData().getOrCreate(
+                () -> AncientSectWorldData.createForWorld(world.getSeed(), world.getSpawnPoint()),
+                AncientSectWorldData.DATA_NAME);
+        ticks++;
+        if (ticks == 20) {
+            for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
+                AncientRuinGenerator.enqueue(world, data, sect);
+            }
+        }
+        if (ticks > 20 && doneAt == 0) slowest = Math.max(slowest, System.nanoTime() - tickStart);
+        boolean all = data.getSects().stream().allMatch(AncientSectWorldData.AncientSectRecord::isGenerated);
+        if (ticks > 20 && all && doneAt == 0) doneAt = ticks;
+        boolean timeout = ticks > 24000;
+        if ((doneAt > 0 && ticks == doneAt + 40) || (timeout && doneAt == 0)) {
+            check("all four ruins generated", all);
+            for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
+                if (sect.isGenerated()) verify(world, sect);
+            }
+            LOGGER.info("POI-SELFTEST ticks={} slowestTickMs={}", doneAt - 20, slowest / 1_000_000L);
+            LOGGER.info("POI-SELFTEST {}", failures == 0 ? "PASS" : "FAIL (" + failures + ")");
+            server.initiateShutdown(false);
+        }
+    }
+
+    private static void verify(ServerWorld world, AncientSectWorldData.AncientSectRecord sect) {
+        String id = sect.id;
+        BlockPos c = sect.getPosition();
+        for (int x = (c.getX() - 40) >> 4; x <= (c.getX() + 40) >> 4; x++) {
+            for (int z = (c.getZ() - 40) >> 4; z <= (c.getZ() + 40) >> 4; z++) world.getChunk(x, z);
+        }
+        List<RuinTemplate.Entry> blocks = RuinTemplate.load(id);
+        int same = 0;
+        for (RuinTemplate.Entry e : blocks) {
+            BlockPos pos = c.add(e.x - RuinBuildJob.RADIUS, e.y + RuinBuildJob.TEMPLATE_BOTTOM,
+                    e.z - RuinBuildJob.RADIUS);
+            if (world.getBlockState(pos).getBlock() == e.state.getBlock()) same++;
+        }
+        LOGGER.info("POI-SELFTEST {} at {}: {}/{} template blocks in place", id, c, same, blocks.size());
+        check(id + " template >= 97%", same >= blocks.size() * 0.97);
+        check(id + " surface chest", hasLoot(world, c.add("void_keepers".equals(id) ? 16 : -16, 0, 0)));
+        check(id + " hidden chest", hasLoot(world, c.add(2, -2, 2)));
+        check(id + " entrance ladder", world.getBlockState(c.add(-9, -1, 0)).getBlock() == Blocks.LADDER);
+        BlockPos vault = c.add(0, -40, 0);
+        check(id + " altar", world.getBlockState(vault).getBlock() == ModBlocks.SPIRIT_ALTAR.get());
+        for (BlockPos rune : new BlockPos[]{vault.add(0, 4, -5), vault.add(5, 4, 0),
+                vault.add(0, 4, 5), vault.add(-5, 4, 0)}) {
+            check(id + " rune " + rune, world.getBlockState(rune).getBlock() == ModBlocks.ANCIENT_RUNE_STONE.get());
+        }
+        int dungeonChests = 0;
+        for (TileEntity tile : world.loadedTileEntityList) {
+            BlockPos p = tile.getPos();
+            if (tile instanceof ChestTileEntity && p.getY() < c.getY() - 8
+                    && Math.abs(p.getX() - c.getX()) <= 14 && Math.abs(p.getZ() - c.getZ()) <= 14
+                    && !((ChestTileEntity) tile).isEmpty()) dungeonChests++;
+        }
+        LOGGER.info("POI-SELFTEST {} dungeon chests with loot: {}", id, dungeonChests);
+        check(id + " dungeon loot", dungeonChests > 0);
+        int guardians = world.getEntitiesWithinAABB(AncientGuardianEntity.class,
+                new AxisAlignedBB(c.add(-14, -45, -14), c.add(15, 2, 15)), g -> g.isAlive()).size();
+        LOGGER.info("POI-SELFTEST {} guardians: {}", id, guardians);
+        check(id + " exactly one guardian", guardians == 1);
+    }
+
+    private static boolean hasLoot(ServerWorld world, BlockPos pos) {
+        TileEntity tile = world.getTileEntity(pos);
+        return tile instanceof ChestTileEntity && !((ChestTileEntity) tile).isEmpty();
+    }
+
+    private static void check(String name, boolean ok) {
+        if (!ok) {
+            failures++;
+            LOGGER.error("POI-SELFTEST check failed: {}", name);
+        }
+    }
+}

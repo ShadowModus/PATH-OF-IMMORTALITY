@@ -162,6 +162,7 @@ public class AncientSectWorldData extends WorldSavedData {
         public int y;
         private boolean discovered;
         private boolean generated;
+        private boolean started;
         private String trialOwner = "";
         private int trialProgress = 0;
         private boolean claimed = false;
@@ -200,6 +201,9 @@ public class AncientSectWorldData extends WorldSavedData {
             this.z = position.getZ();
         }
         public void markGenerated() { generated = true; }
+        /** Площадка выбрана и стройка начата; нужно, чтобы продолжить после перезахода. */
+        public boolean isStarted() { return started; }
+        public void markStarted() { started = true; }
         public BlockPos getPosition() { return new BlockPos(x, y, z); }
 
         private CompoundNBT save() {
@@ -209,7 +213,7 @@ public class AncientSectWorldData extends WorldSavedData {
             tag.putString("Era", era); tag.putString("History", history); tag.putString("LegacyName", legacyName);
             tag.putString("LostTechnique", lostTechnique); tag.putString("Landmark", landmark);
             tag.putInt("X", x); tag.putInt("Y", y); tag.putInt("Z", z);
-            tag.putBoolean("Discovered", discovered); tag.putBoolean("Generated", generated);
+            tag.putBoolean("Discovered", discovered); tag.putBoolean("Generated", generated); tag.putBoolean("Started", started);
             tag.putString("TrialOwner", trialOwner); tag.putInt("TrialProgress", trialProgress);
             tag.putBoolean("Claimed", claimed); tag.putString("ClaimedBy", claimedBy);
             return tag;
@@ -224,6 +228,7 @@ public class AncientSectWorldData extends WorldSavedData {
             sect.trialOwner = tag.getString("TrialOwner");
             sect.trialProgress = Math.max(0, Math.min(4, tag.getInt("TrialProgress")));
             sect.claimed = tag.getBoolean("Claimed");
+            sect.started = tag.getBoolean("Started");
             sect.claimedBy = tag.getString("ClaimedBy");
             return sect;
         }
