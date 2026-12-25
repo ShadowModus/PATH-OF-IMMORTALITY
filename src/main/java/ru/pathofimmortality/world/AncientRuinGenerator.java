@@ -238,7 +238,166 @@ public final class AncientRuinGenerator {
         } else {
             buildAzureSwordCitadel(world, c, p, random);
         }
+        buildSectApproachAndLandmarks(world, c, id, p, random);
         buildSurfaceTreasures(world, c, id, random);
+    }
+
+    /**
+     * Архитектурный внешний пояс: входная церемониальная ось и характерные
+     * сооружения каждой секты. Он дополняет, а не заменяет уникальный план ядра.
+     */
+    private static void buildSectApproachAndLandmarks(ServerWorld w, BlockPos c, String id,
+                                                       Palette p, Random random) {
+        if ("jade_lotus".equals(id)) {
+            buildJadeOuterGallery(w, c, p, random);
+        } else if ("heaven_thunder".equals(id)) {
+            buildThunderEntryFortifications(w, c, p);
+        } else if ("void_keepers".equals(id)) {
+            buildVoidThresholds(w, c, p);
+        } else {
+            buildAzureProcessionalGate(w, c, p);
+        }
+    }
+
+    /** Нефритовый дворец: крытые галереи, пруды и каменные переходы. */
+    private static void buildJadeOuterGallery(ServerWorld w, BlockPos c, Palette p, Random r) {
+        for (int side : new int[]{-1, 1}) {
+            int galleryX = side * 17;
+            for (int z = -11; z <= 11; z++) {
+                w.setBlockState(c.add(galleryX, 0, z), p.trim, 2);
+                if (z % 4 == 0) {
+                    for (int y = 1; y <= 5; y++)
+                        w.setBlockState(c.add(galleryX, y, z), y == 5 ? p.accent : p.column, 2);
+                    w.setBlockState(c.add(galleryX, 6, z), p.roof, 2);
+                    w.setBlockState(c.add(galleryX - side, 6, z), p.roof, 2);
+                    w.setBlockState(c.add(galleryX + side, 6, z), p.roof, 2);
+                }
+            }
+            // Пруд с островком и переходом — не просто декоративная лужа.
+            for (int dx = -2; dx <= 2; dx++) for (int z = -4; z <= 4; z++) {
+                boolean rim = Math.abs(dx) == 2 || Math.abs(z) == 4;
+                w.setBlockState(c.add(galleryX + dx, 0, z),
+                        rim ? p.trim : Blocks.WATER.getDefaultState(), 2);
+            }
+            for (int z = -3; z <= 3; z++) {
+                w.setBlockState(c.add(galleryX, 0, z), p.floor, 2);
+                if (z % 2 == 0) w.setBlockState(c.add(galleryX, 1, z), p.roof, 2);
+            }
+            w.setBlockState(c.add(galleryX, 1, 0), p.core, 3);
+            w.setBlockState(c.add(galleryX, 2, 0), p.lamp, 3);
+            // Каменные лотосы на углах садового водоёма.
+            for (int z : new int[]{-5, 5}) {
+                w.setBlockState(c.add(galleryX, 0, z), p.trim, 2);
+                w.setBlockState(c.add(galleryX, 1, z), p.core, 3);
+                if (r.nextBoolean()) w.setBlockState(c.add(galleryX, 2, z), p.lamp, 3);
+            }
+        }
+        // Переходы связывают внутренний двор с боковыми садами.
+        for (int side : new int[]{-1, 1}) for (int z = -2; z <= 2; z++) {
+            w.setBlockState(c.add(side * 14, 0, z), p.trim, 2);
+            if (Math.abs(z) == 2) w.setBlockState(c.add(side * 14, 1, z), p.column, 2);
+        }
+    }
+
+    /** Храм Грома: укреплённый внешний вход и две сторожевые башни. */
+    private static void buildThunderEntryFortifications(ServerWorld w, BlockPos c, Palette p) {
+        for (int side : new int[]{-1, 1}) {
+            int x = side * 10;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                boolean edge = Math.abs(dx) == 2 || Math.abs(dz) == 2;
+                for (int y = 0; y <= 9; y++) {
+                    if (edge) w.setBlockState(c.add(x + dx, y, 18 + dz),
+                            y == 8 || y == 9 ? p.accent : p.wall, 2);
+                }
+            }
+            for (int y = 0; y <= 10; y++) {
+                w.setBlockState(c.add(x, y, 18), p.column, 2);
+                w.setBlockState(c.add(x, y, 22), p.column, 2);
+            }
+            roofTier(w, c.add(x, 10, 20), 4, 4, p);
+            w.setBlockState(c.add(x, 11, 20), Blocks.END_ROD.getDefaultState(), 3);
+        }
+        // Ворота с массивной перемычкой и намеренно пробитым центральным пролётом.
+        for (int x = -7; x <= 7; x++) {
+            if (Math.abs(x) >= 5) {
+                for (int y = 1; y <= 8; y++)
+                    w.setBlockState(c.add(x, y, 20), y == 8 ? p.accent : p.column, 2);
+            }
+            w.setBlockState(c.add(x, 9, 20), p.roof, 2);
+            if (x % 3 == 0) w.setBlockState(c.add(x, 10, 20), p.trim, 2);
+        }
+        for (int z = 10; z <= 22; z++) for (int x = -3; x <= 3; x++)
+            w.setBlockState(c.add(x, 0, z), z % 4 == 0 ? p.trim : p.floor, 2);
+        for (int x : new int[]{-4, 4}) for (int z = 12; z <= 20; z += 4) {
+            w.setBlockState(c.add(x, 1, z), p.lamp, 3);
+            w.setBlockState(c.add(x, 0, z), p.trim, 2);
+        }
+    }
+
+    /** Орден Пустоты: два порога-портала и разомкнутый звёздный круг. */
+    private static void buildVoidThresholds(ServerWorld w, BlockPos c, Palette p) {
+        for (int side : new int[]{-1, 1}) {
+            int x = side * 18;
+            for (int z : new int[]{-3, 3}) {
+                for (int y = 0; y <= 8; y++)
+                    w.setBlockState(c.add(x, y, z), y == 8 ? p.accent : p.column, 2);
+                w.setBlockState(c.add(x, 9, z), p.core, 3);
+            }
+            for (int dx = -2; dx <= 2; dx++) {
+                w.setBlockState(c.add(x + dx, 8, 0), p.trim, 2);
+                if (Math.abs(dx) == 2) w.setBlockState(c.add(x + dx, 9, 0), p.accent, 2);
+            }
+            w.setBlockState(c.add(x, 10, 0), Blocks.END_ROD.getDefaultState(), 3);
+            // Фрагменты арки намеренно отсутствуют: это след древнего разлома.
+            w.setBlockState(c.add(x, 7, -1), Blocks.CHAIN.getDefaultState(), 2);
+            w.setBlockState(c.add(x, 7, 1), Blocks.CHAIN.getDefaultState(), 2);
+        }
+        for (int angle = 0; angle < 24; angle++) {
+            if (angle == 0 || angle == 1 || angle == 12 || angle == 13) continue;
+            double a = angle * Math.PI / 12.0D;
+            int x = (int) Math.round(Math.cos(a) * 18);
+            int z = (int) Math.round(Math.sin(a) * 18);
+            w.setBlockState(c.add(x, 0, z), p.weathered, 2);
+            if (angle % 3 == 0) w.setBlockState(c.add(x, 1, z), p.accent, 2);
+        }
+        // Небольшие парящие платформы на подходе к главному кругу.
+        for (int side : new int[]{-1, 1}) for (int z : new int[]{-8, 8}) {
+            int x = side * 15;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -2; dz <= 2; dz++)
+                if (Math.abs(dx) + Math.abs(dz) <= 2)
+                    w.setBlockState(c.add(x + dx, 3, z + dz), p.weathered, 2);
+            w.setBlockState(c.add(x, 4, z), p.core, 3);
+        }
+    }
+
+    /** Секта Меча: парадные врата, мечевые стелы и ось к тренировочным дворам. */
+    private static void buildAzureProcessionalGate(ServerWorld w, BlockPos c, Palette p) {
+        for (int side : new int[]{-1, 1}) {
+            int x = side * 9;
+            for (int y = 0; y <= 10; y++) {
+                w.setBlockState(c.add(x, y, 19), y == 10 ? p.accent : p.column, 2);
+                if (y <= 7) w.setBlockState(c.add(x - side, y, 19), p.wall, 2);
+            }
+            for (int dx = -2; dx <= 2; dx++)
+                w.setBlockState(c.add(x + dx, 11, 19), p.roof, 2);
+            w.setBlockState(c.add(x, 12, 19), p.lamp, 3);
+        }
+        for (int x = -5; x <= 5; x++) {
+            if (Math.abs(x) >= 4) w.setBlockState(c.add(x, 8, 19), p.roof, 2);
+            w.setBlockState(c.add(x, 0, 19), p.trim, 2);
+        }
+        for (int z = 12; z <= 22; z++) for (int x = -3; x <= 3; x++)
+            w.setBlockState(c.add(x, 0, z), z % 3 == 0 ? p.trim : p.floor, 2);
+        // Две каменные стелы в форме клинка отмечают вход в древнюю школу меча.
+        for (int side : new int[]{-1, 1}) {
+            int x = side * 6;
+            for (int y = 0; y <= 5; y++) {
+                w.setBlockState(c.add(x, y, 14), y == 5 ? p.core : p.column, 2);
+                if (y >= 2) w.setBlockState(c.add(x + side, y, 14), p.accent, 2);
+            }
+            w.setBlockState(c.add(x, 6, 14), Blocks.END_ROD.getDefaultState(), 3);
+            w.setBlockState(c.add(x, 0, 13), p.trim, 2);
+        }
     }
 
     // Дворец Нефритового Лотоса: асимметричные водные дворы, два крыла и
@@ -247,8 +406,7 @@ public final class AncientRuinGenerator {
         terrace(w,c,p,19);
         for(int side:new int[]{-1,1}) {
             int x=side*11;
-            pavilion(w,c.add(x,0,-7),p,true);
-            for(int z=-15;z<=15;z++) {
+            pavilion(w,c.add(x,0,-7),p,true);            for(int z=-15;z<=15;z++) {
                 if(z%3==0) w.setBlockState(c.add(x,0,z),p.trim,2);
             }
             // Арочные мостики и водные каналы.
@@ -497,8 +655,7 @@ public final class AncientRuinGenerator {
         // Широкая южная лестница связывает нижний уровень с верхним двором.
         for (int x = -7; x <= 7; x++) {
             for (int step = 0; step < 4; step++) {
-                int z = 22 - step;
-                w.setBlockState(c.add(x, -4 + step, z), p.stair, 2);
+                int z = 22 - step;                w.setBlockState(c.add(x, -4 + step, z), p.stair, 2);
                 if (step < 3) w.setBlockState(c.add(x, -5 + step, z), p.weathered, 2);
             }
         }
@@ -747,8 +904,7 @@ public final class AncientRuinGenerator {
         for (int x = -8; x <= 8; x++) for (int z = 3; z <= 15; z++) {
             if (Math.abs(x) == 8 || z == 3 || z == 15)
                 w.setBlockState(c.add(x, 0, z), p.trim, 2);
-        }
-        // Два бассейна/сада и каменные фонари во внутреннем дворе.
+        }        // Два бассейна/сада и каменные фонари во внутреннем дворе.
         for (int side : new int[]{-1, 1}) {
             int x = side * 6;
             for (int dx = -2; dx <= 2; dx++) for (int dz = -3; dz <= 3; dz++) {
