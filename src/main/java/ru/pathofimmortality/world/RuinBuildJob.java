@@ -55,7 +55,7 @@ final class RuinBuildJob {
     private final int[] heights = new int[225];
     private List<RuinTemplate.Entry> blocks;
     private Phase phase = Phase.LOAD;
-    private int candidate, cursor, wet, cooldown, constructionBlocks, stoneConstructionBlocks, dungeonStep;
+    private int candidate, cursor, wet, cooldown, constructionBlocks, dungeonStep;
     private BlockPos center;
 
     RuinBuildJob(ServerWorld world, AncientSectWorldData data, AncientSectWorldData.AncientSectRecord sect) {
@@ -136,7 +136,6 @@ final class RuinBuildJob {
             cursor = 0;
             wet = 0;
             constructionBlocks = 0;
-            stoneConstructionBlocks = 0;
             center = null;
             phase = Phase.SURVEY;
         }
@@ -229,20 +228,13 @@ final class RuinBuildJob {
                 || block == Blocks.CRACKED_STONE_BRICKS || block == Blocks.BRICKS
                 || block == Blocks.SMOOTH_STONE || block == Blocks.POLISHED_GRANITE
                 || block == Blocks.POLISHED_DIORITE || block == Blocks.POLISHED_ANDESITE
-                || block == Blocks.QUARTZ_BLOCK || block == Blocks.SANDSTONE
-                || block == Blocks.RED_SANDSTONE || block == Blocks.TERRACOTTA
-                || block == Blocks.WHITE_TERRACOTTA || block == Blocks.GRAY_TERRACOTTA
-                || block == Blocks.BLACK_TERRACOTTA) {
+                || block == Blocks.QUARTZ_BLOCK || block == Blocks.PRISMARINE
+                || block == Blocks.PRISMARINE_BRICKS || block == Blocks.DARK_PRISMARINE
+                || block == Blocks.SEA_LANTERN || block == Blocks.NETHER_BRICKS
+                || block == Blocks.RED_NETHER_BRICKS || block == Blocks.END_STONE_BRICKS
+                || block == Blocks.PURPUR_BLOCK || block == Blocks.OBSIDIAN) {
             constructionBlocks++;
             return constructionBlocks >= 16;
-        }
-        // Обычный камень встречается и в природе, поэтому учитываем его только
-        // в верхней части площадки и требуем заметно больший объём кладки.
-        if (pos.getY() >= center.getY() - 2
-                && (block == Blocks.STONE || block == Blocks.ANDESITE
-                || block == Blocks.GRANITE || block == Blocks.DIORITE)) {
-            stoneConstructionBlocks++;
-            return stoneConstructionBlocks >= 64;
         }
         return false;
     }
@@ -255,7 +247,6 @@ final class RuinBuildJob {
     private void nextCandidate() {
         cursor = 0;
         constructionBlocks = 0;
-        stoneConstructionBlocks = 0;
         if (++candidate < candidates.size()) {
             phase = Phase.LOAD;
         } else {
