@@ -181,7 +181,7 @@ final class RuinBuildJob {
         if (state.isAir()) return false;
         return state.hasTileEntity() || state.isIn(BlockTags.PLANKS) || state.isIn(BlockTags.DOORS)
                 || state.isIn(BlockTags.BEDS) || state.isIn(BlockTags.WOOL) || state.isIn(BlockTags.FENCES)
-                || state.isIn(Blocks.FARMLAND) || state.isIn(Blocks.TORCH) || state.isIn(Blocks.GLASS);
+                || state.getBlock() == Blocks.FARMLAND || state.getBlock() == Blocks.TORCH || state.getBlock() == Blocks.GLASS;
     }
 
     private void reject() {
