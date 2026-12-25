@@ -192,6 +192,8 @@ public class AncientSectWorldData extends WorldSavedData {
 
         public boolean isDiscovered() { return discovered; }
         public boolean isGenerated() { return generated; }
+        public boolean isClaimed() { return claimed; }
+        public String getClaimedBy() { return claimedBy; }
         public void setGeneratedPosition(BlockPos position) {
             this.x = position.getX();
             this.y = position.getY();
