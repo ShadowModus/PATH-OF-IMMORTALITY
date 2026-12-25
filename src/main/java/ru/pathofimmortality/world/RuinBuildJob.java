@@ -53,7 +53,7 @@ final class RuinBuildJob {
     private final int[] heights = new int[225];
     private List<RuinTemplate.Entry> blocks;
     private Phase phase = Phase.LOAD;
-    private int candidate, cursor, wet, cooldown, constructionBlocks, dungeonStep;
+    private int candidate, cursor, wet, cooldown, constructionBlocks, stoneConstructionBlocks, dungeonStep;
     private BlockPos best, center;
     private int bestScore = Integer.MAX_VALUE;
 
@@ -137,6 +137,7 @@ final class RuinBuildJob {
             cursor = 0;
             wet = 0;
             constructionBlocks = 0;
+            stoneConstructionBlocks = 0;
             center = null;
             phase = Phase.SURVEY;
         }
@@ -182,7 +183,7 @@ final class RuinBuildJob {
         int x = c.getX() - RADIUS + column / size;
         int z = c.getZ() - RADIUS + column % size;
         BlockPos.Mutable pos = new BlockPos.Mutable();
-        for (int y = center.getY() - 8; y <= center.getY() + CLEAR_HEIGHT; y++) {
+        for (int y = Math.max(1, center.getY() - 48); y <= center.getY() + CLEAR_HEIGHT; y++) {
             pos.setPos(x, y, z);
             if (isManMade(pos)) {
                 reject();
@@ -203,8 +204,8 @@ final class RuinBuildJob {
                 best = center;
             }
         }
-        if (candidate == 0 && best != null && best.equals(center)) startBuilding();
-        else nextCandidate();
+        // Проверяем все варианты, чтобы выбрать действительно наиболее ровную площадку.
+        nextCandidate();
     }
 
     /**
@@ -237,6 +238,14 @@ final class RuinBuildJob {
             constructionBlocks++;
             return constructionBlocks >= 16;
         }
+        // Обычный камень встречается и в природе, поэтому учитываем его только
+        // в верхней части площадки и требуем заметно больший объём кладки.
+        if (pos.getY() >= center.getY() - 2
+                && (block == Blocks.STONE || block == Blocks.ANDESITE
+                || block == Blocks.GRANITE || block == Blocks.DIORITE)) {
+            stoneConstructionBlocks++;
+            return stoneConstructionBlocks >= 64;
+        }
         return false;
     }
 
@@ -248,6 +257,7 @@ final class RuinBuildJob {
     private void nextCandidate() {
         cursor = 0;
         constructionBlocks = 0;
+        stoneConstructionBlocks = 0;
         if (++candidate < candidates.size()) {
             phase = Phase.LOAD;
         } else if (best != null) {
