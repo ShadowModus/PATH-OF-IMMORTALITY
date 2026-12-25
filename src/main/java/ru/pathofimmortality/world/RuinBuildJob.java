@@ -56,8 +56,7 @@ final class RuinBuildJob {
     private List<RuinTemplate.Entry> blocks;
     private Phase phase = Phase.LOAD;
     private int candidate, cursor, wet, cooldown, constructionBlocks, stoneConstructionBlocks, dungeonStep;
-    private BlockPos best, center;
-    private int bestScore = Integer.MAX_VALUE;
+    private BlockPos center;
 
     RuinBuildJob(ServerWorld world, AncientSectWorldData data, AncientSectWorldData.AncientSectRecord sect) {
         this.world = world;
@@ -84,8 +83,6 @@ final class RuinBuildJob {
         }
         candidate = 0;
         cursor = 0;
-        best = null;
-        bestScore = Integer.MAX_VALUE;
         phase = Phase.LOAD;
     }
 
@@ -203,7 +200,6 @@ final class RuinBuildJob {
         if (spread <= 12 && wet <= 12) {
             // Принимаем первую площадку в допустимых пределах, не тратя минуты
             // на проверку десятков соседних вариантов.
-            best = center;
             startBuilding();
             return;
         }
@@ -262,11 +258,8 @@ final class RuinBuildJob {
         stoneConstructionBlocks = 0;
         if (++candidate < candidates.size()) {
             phase = Phase.LOAD;
-        } else if (best != null) {
-            center = best;
-            startBuilding();
         } else {
-            LOGGER.warn("Ruin {}: every nearby site is inhabited, will retry later", sect.id);
+            LOGGER.warn("Ruin {}: every nearby site is inhabited or unsuitable, will retry later", sect.id);
             resetSearch();
             cooldown = RETRY_TICKS;
         }
