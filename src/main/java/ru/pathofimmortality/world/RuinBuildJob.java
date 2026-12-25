@@ -201,16 +201,11 @@ final class RuinBuildJob {
         // Не ставим огромный комплекс на склоне или в заболоченной низине.
         // Если ни одна площадка не подходит, поиск повторится позднее.
         if (spread <= 12 && wet <= 12) {
-            int score = spread * 10 + wet * 4 + candidate;
-            if (score < bestScore) {
-                bestScore = score;
-                best = center;
-            }
-            // Быстро принимаем действительно ровную и сухую площадку.
-            if (spread <= 6 && wet <= 3) {
-                startBuilding();
-                return;
-            }
+            // Принимаем первую площадку в допустимых пределах, не тратя минуты
+            // на проверку десятков соседних вариантов.
+            best = center;
+            startBuilding();
+            return;
         }
         nextCandidate();
     }
