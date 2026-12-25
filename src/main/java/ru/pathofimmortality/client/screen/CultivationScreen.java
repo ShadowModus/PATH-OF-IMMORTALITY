@@ -160,11 +160,11 @@ public class CultivationScreen extends Screen {
         fit(m, mainPath, rx, y + 156, 150, 0xFF28564E);
         String secondary = data.secondaryPath == null || data.secondaryPath.isEmpty()
                 ? "Не открыт" : CultivationPath.displayName(data.secondaryPath);
-        fit(m, "Второй путь: " + secondary, rx, y + 174, 150, 0xFF3D3020);
         CultivationPath hiddenPath = CultivationPath.firstUnlockedHidden(data.unlockedPaths);
         if (hiddenPath != null) {
-            fit(m, "Наследие открыло:", rx, y + 221, 150, 0xFF8A6536);
-            fit(m, hiddenPath.getDisplayName(), rx, y + 233, 150, 0xFF7652A0);
+            fit(m, "Скрытый путь: " + hiddenPath.getDisplayName(), rx, y + 174, 150, 0xFF7652A0);
+        } else {
+            fit(m, "Второй путь: " + secondary, rx, y + 174, 150, 0xFF3D3020);
         }
         fit(m, "Мастерство: " + data.pathMastery + " / 1000", rx, y + 190, 150, 0xFF3D3020);
 

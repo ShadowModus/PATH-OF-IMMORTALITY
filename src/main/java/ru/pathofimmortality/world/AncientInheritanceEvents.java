@@ -85,10 +85,12 @@ public final class AncientInheritanceEvents {
         world.spawnParticle(ParticleTypes.ENCHANT, pos.getX() + 0.5D, pos.getY() + 0.7D,
                 pos.getZ() + 0.5D, 18, 0.35D, 0.45D, 0.35D, 0.25D);
         world.playSound(null, pos, SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.BLOCKS, 0.8F, 1.1F);
+        String memory = memoryFragment(sect.id, progress - 1);
+        player.sendStatusMessage(new StringTextComponent("§5Фрагмент памяти предка: §f" + memory), false);
         if (progress >= 4) {
-            player.sendStatusMessage(new StringTextComponent("§bЧетыре печати пробуждены. Победи хранителя святилища и вернись к алтарю предка."), false);
+            player.sendStatusMessage(new StringTextComponent("§bЧетыре печати пробуждены. Победи хранителя святилища и вернись к алтарю предка."), true);
         } else {
-            player.sendStatusMessage(new StringTextComponent("§dРуническая печать: " + progress + "/4. Следуй цветам на полу."), true);
+            player.sendStatusMessage(new StringTextComponent("§dРуническая печать: " + progress + "/4. Следуй цветным следам."), true);
         }
     }
 
@@ -159,6 +161,38 @@ public final class AncientInheritanceEvents {
         ItemStack stack = new ItemStack(ModItems.AZURE_WIND_SWORD.get());
         stack.setDisplayName(new StringTextComponent("Наследие Лазурного Клинка"));
         return stack;
+    }
+
+    private static String memoryFragment(String id, int index) {
+        String[][] memories = new String[][]{
+                {
+                        "Ли Цзяньсю поднял меч против небесной кары, чтобы ученики успели покинуть гору.",
+                        "Последний удар рассёк не врага, а печать, скрывавшую архив.",
+                        "Если клинок ищет славы, он ослепнет; если защищает других — найдёт Дао.",
+                        "Когда рухнут четыре башни, пусть наследник восстановит не стены, а клятву."
+                },
+                {
+                        "Шэнь Юэ посадила последний нефритовый росток в день, когда исчез дворец.",
+                        "Корни лотоса помнят воду даже после высыхания озера.",
+                        "Жизнь и увядание — два вдоха одного и того же Дао.",
+                        "Не срывай цветок ради силы: дождись, пока он сам раскроет сердцевину."
+                },
+                {
+                        "Громовой Истинный услышал предупреждение Небес, но не отступил.",
+                        "Девять ударов закалили храм; десятый расколол его основание.",
+                        "Молния не принадлежит тому, кто ловит её, — лишь тому, кто выдерживает её суд.",
+                        "Пусть новый наследник укротит силу, которую мы приняли за власть."
+                },
+                {
+                        "Безымянный Предок запечатал разлом собственным именем.",
+                        "Пустота не уничтожает путь — она скрывает его от недостойных глаз.",
+                        "Тот, кто ищет выход, должен сначала понять, что именно было заперто.",
+                        "Когда печать ослабнет, не открывай врата прежде, чем узнаешь, кто стучит."
+                }
+        };
+        int sectIndex = "jade_lotus".equals(id) ? 1 : "heaven_thunder".equals(id) ? 2
+                : "void_keepers".equals(id) ? 3 : 0;
+        return memories[sectIndex][Math.max(0, Math.min(3, index))];
     }
 
     private static String hiddenPathFor(String id) {
