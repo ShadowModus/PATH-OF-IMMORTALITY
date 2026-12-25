@@ -21,7 +21,8 @@ import java.util.function.Supplier;
 
 public class CultivationActionPacket {
     public static final int TOGGLE_MEDITATION = 0, BREAKTHROUGH = 1, DODGE = 2,
-            CLOUD_STEP = 3, SPIRITUAL_PALM = 4, QI_SHIELD = 5, CHOOSE_PATH_BASE = 100;
+            CLOUD_STEP = 3, SPIRITUAL_PALM = 4, QI_SHIELD = 5, CHOOSE_PATH_BASE = 100,
+            CHOOSE_SECONDARY_PATH_BASE = 200;
     private final int action;
 
     public CultivationActionPacket(int action) { this.action = action; }
@@ -34,12 +35,21 @@ public class CultivationActionPacket {
             ServerPlayerEntity player = c.getSender();
             if (player == null) return;
             player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(data -> {
-                if (p.action >= CHOOSE_PATH_BASE && p.action < CHOOSE_PATH_BASE + 8) {
-                    CultivationPath path = CultivationPath.selectable(p.action - CHOOSE_PATH_BASE);
+                if (p.action >= CHOOSE_PATH_BASE && p.action < CHOOSE_PATH_BASE + 16) {
+                    CultivationPath path = CultivationPath.selectable(p.action - CHOOSE_PATH_BASE, data.getUnlockedPaths());
                     if (path != null && data.choosePrimaryPath(path.getId())) {
                         player.sendStatusMessage(new StringTextComponent("§6Вы избрали " + path.getDisplayName() + ". Ваш путь начинается."), false);
                     } else {
                         player.sendStatusMessage(new StringTextComponent("§cОсновной путь уже выбран или направление недоступно."), true);
+                    }
+                } else if (p.action >= CHOOSE_SECONDARY_PATH_BASE && p.action < CHOOSE_SECONDARY_PATH_BASE + 16) {
+                    CultivationPath path = CultivationPath.selectableSecondary(
+                            p.action - CHOOSE_SECONDARY_PATH_BASE, data.getPrimaryPath(), data.getUnlockedPaths());
+                    if (path != null && data.learnSecondaryPath(path.getId())) {
+                        player.sendStatusMessage(new StringTextComponent("§dНаследие позволило постичь второй путь: "
+                                + path.getDisplayName() + "."), false);
+                    } else {
+                        player.sendStatusMessage(new StringTextComponent("§cЭтот путь недоступен или несовместим с основным."), true);
                     }
                 } else if (p.action == TOGGLE_MEDITATION) {
                     if (!data.isTribulationActive()) {

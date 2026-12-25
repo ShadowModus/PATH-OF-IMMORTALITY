@@ -49,6 +49,52 @@ public enum CultivationPath {
         }
         return null;
     }
+
+    public static int selectableCount(String unlockedPaths) {
+        int count = 0;
+        for (CultivationPath path : values()) {
+            if (!path.isHidden() || isListed(unlockedPaths, path.id)) count++;
+        }
+        return count;
+    }
+
+    public static CultivationPath selectable(int index, String unlockedPaths) {
+        if (index < 0) return null;
+        for (CultivationPath path : values()) {
+            if (!path.isHidden() || isListed(unlockedPaths, path.id)) {
+                if (index-- == 0) return path;
+            }
+        }
+        return null;
+    }
+
+    public static int secondaryCount(String primaryId, String unlockedPaths) {
+        int count = 0;
+        for (CultivationPath path : values()) {
+            if (isSecondaryCandidate(path, primaryId, unlockedPaths)) count++;
+        }
+        return count;
+    }
+
+    public static CultivationPath selectableSecondary(int index, String primaryId, String unlockedPaths) {
+        if (index < 0) return null;
+        for (CultivationPath path : values()) {
+            if (isSecondaryCandidate(path, primaryId, unlockedPaths)) {
+                if (index-- == 0) return path;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSecondaryCandidate(CultivationPath path, String primaryId, String unlockedPaths) {
+        return primaryId != null && !primaryId.isEmpty() && !path.id.equals(primaryId)
+                && (!path.isHidden() || isListed(unlockedPaths, path.id))
+                && compatibility(primaryId, path.id) >= 0;
+    }
+
+    private static boolean isListed(String list, String id) {
+        return list != null && !list.isEmpty() && ("," + list + ",").contains("," + id + ",");
+    }
     /** 2 — особенно удачное сочетание, 1 — нейтральное, -1 — конфликт основ. */
     public static int compatibility(String firstId, String secondId) {
         if (firstId == null || secondId == null || firstId.equals(secondId)) return -1;

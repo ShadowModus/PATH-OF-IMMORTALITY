@@ -31,22 +31,48 @@ public class CultivationScreen extends Screen {
         int left = (width - BOOK_WIDTH) / 2;
         int top = (height - BOOK_HEIGHT) / 2;
         nextPathButton = addButton(new Button(left + 18, top + 236, 66, 20,
-                new StringTextComponent("Другой путь"), b -> pathChoiceIndex = (pathChoiceIndex + 1) % 8));
+                new StringTextComponent("Другой путь"), b -> pathChoiceIndex = (pathChoiceIndex + 1) % choiceCount()));
         choosePathButton = addButton(new Button(left + 88, top + 236, 68, 20,
-                new StringTextComponent("Избрать"), b ->
-                CultivationNetwork.sendAction(CultivationActionPacket.CHOOSE_PATH_BASE + pathChoiceIndex)));
+                new StringTextComponent("Избрать"), b -> CultivationNetwork.sendAction(
+                        (hasPrimaryPath() ? CultivationActionPacket.CHOOSE_SECONDARY_PATH_BASE
+                                : CultivationActionPacket.CHOOSE_PATH_BASE) + pathChoiceIndex)));
         meditationButton = addButton(new Button(left + 162, top + 236, 104, 20,
                 new StringTextComponent(data.meditating ? "Завершить" : "Медитировать"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.TOGGLE_MEDITATION)));
         breakthroughButton = addButton(new Button(left + 272, top + 236, 100, 20,
                 new StringTextComponent("Начать прорыв"),
                 b -> CultivationNetwork.sendAction(CultivationActionPacket.BREAKTHROUGH)));
-        for (int i = 0; i < 8; i++) {
-            if (CultivationPath.selectable(i).getId().equals(data.pathAffinity)) {
-                pathChoiceIndex = i;
-                break;
+        if (!hasPrimaryPath()) {
+            for (int i = 0; i < CultivationPath.selectableCount(data.unlockedPaths); i++) {
+                CultivationPath path = CultivationPath.selectable(i, data.unlockedPaths);
+                if (path != null && path.getId().equals(data.pathAffinity)) {
+                    pathChoiceIndex = i;
+                    break;
+                }
             }
+        } else {
+            pathChoiceIndex = 0;
         }
+    }
+
+    private boolean hasPrimaryPath() {
+        return data.primaryPath != null && !data.primaryPath.isEmpty();
+    }
+
+    private boolean hasSecondaryPath() {
+        return data.secondaryPath != null && !data.secondaryPath.isEmpty();
+    }
+
+    private int choiceCount() {
+        return hasPrimaryPath()
+                ? Math.max(1, CultivationPath.secondaryCount(data.primaryPath, data.unlockedPaths))
+                : Math.max(1, CultivationPath.selectableCount(data.unlockedPaths));
+    }
+
+    private CultivationPath currentChoice() {
+        return hasPrimaryPath()
+                ? CultivationPath.selectableSecondary(pathChoiceIndex, data.primaryPath, data.unlockedPaths)
+                : CultivationPath.selectable(pathChoiceIndex, data.unlockedPaths);
     }
 
     private void drawPage(MatrixStack m, int x1, int y1, int x2, int y2) {
@@ -90,7 +116,10 @@ public class CultivationScreen extends Screen {
 
     @Override
     public void render(MatrixStack m, int mouseX, int mouseY, float partialTicks) {
-        boolean pathChosen = data.primaryPath != null && !data.primaryPath.isEmpty();
+        boolean pathChosen = hasPrimaryPath();
+        boolean canChooseSecondary = pathChosen && !hasSecondaryPath()
+                && CultivationPath.secondaryCount(data.primaryPath, data.unlockedPaths) > 0;
+        pathChoiceIndex = Math.floorMod(pathChoiceIndex, choiceCount());
         if (meditationButton != null) {
             meditationButton.setMessage(new StringTextComponent(data.meditating ? "Завершить медитацию" : "Медитировать"));
             meditationButton.active = !data.tribulationActive;
@@ -101,10 +130,13 @@ public class CultivationScreen extends Screen {
                     data.tribulationActive ? "Идёт испытание..." : "Начать прорыв"));
         }
         if (nextPathButton != null && choosePathButton != null) {
-            nextPathButton.visible = !pathChosen;
-            choosePathButton.visible = !pathChosen;
-            nextPathButton.active = !pathChosen;
-            choosePathButton.active = !pathChosen;
+            boolean showChoice = !pathChosen || canChooseSecondary;
+            nextPathButton.visible = showChoice;
+            choosePathButton.visible = showChoice;
+            nextPathButton.active = showChoice;
+            choosePathButton.active = showChoice;
+            nextPathButton.setMessage(new StringTextComponent(pathChosen ? "Другой путь" : "Другой путь"));
+            choosePathButton.setMessage(new StringTextComponent(pathChosen ? "Второй путь" : "Избрать"));
         }
 
         renderBackground(m);
@@ -172,7 +204,13 @@ public class CultivationScreen extends Screen {
         // показываются вместо второстепенной статистики, а не поверх рамки и кнопок.
         if (!pathChosen) {
             fit(m, "Выбираемый путь:", rx, y + 190, 150, 0xFF76552D);
-            fit(m, CultivationPath.selectable(pathChoiceIndex).getDisplayName(),
+            CultivationPath choice = currentChoice();
+            fit(m, choice == null ? "Нет доступных путей" : choice.getDisplayName(),
+                    rx, y + 205, 150, 0xFF286D83);
+        } else if (canChooseSecondary) {
+            fit(m, "Выбираемый второй путь:", rx, y + 190, 150, 0xFF76552D);
+            CultivationPath choice = currentChoice();
+            fit(m, choice == null ? "Нет совместимого пути" : choice.getDisplayName(),
                     rx, y + 205, 150, 0xFF286D83);
         } else if (data.tribulationActive) {
             fit(m, "НЕБЕСНАЯ КАРА: " + data.tribulationStrikes + " / 3",
