@@ -241,9 +241,13 @@ public final class AncientRuinGenerator {
     private static void clearAndFoundation(ServerWorld w, BlockPos c, Palette p, Random r) {
         // Каменная терраса 45x45 с несколькими уровнями и широкими ступенями.
         for (int x = -22; x <= 22; x++) for (int z = -22; z <= 22; z++) {
-            int edge = Math.max(Math.abs(x), Math.abs(z));
+            int ax = Math.abs(x), az = Math.abs(z);
+            int edge = Math.max(ax, az);
+            int chamferedEdge = edge + Math.min(ax, az) / 2;
+            if (chamferedEdge > 30) continue;
             BlockPos floor = c.add(x, -1, z);
-            w.setBlockState(floor, edge > 19 && r.nextInt(3) == 0 ? p.weathered : p.floor, 2);
+            boolean cracked = edge > 17 && r.nextInt(3) != 0;
+            w.setBlockState(floor, cracked ? p.weathered : p.floor, 2);
             if (edge <= 17) {
                 for (int y = 0; y <= 5; y++) w.setBlockState(c.add(x, y, z), Blocks.AIR.getDefaultState(), 2);
             }
@@ -259,32 +263,49 @@ public final class AncientRuinGenerator {
     }
 
     private static void buildOuterWall(ServerWorld w, BlockPos c, Palette p, Random r) {
+        // Разрушенное оборонительное кольцо с неровной высотой и крупными проломами.
         for (int i = -20; i <= 20; i++) {
-            for (int y = 0; y <= 4; y++) {
-                boolean damaged = (Math.abs(i) > 5 || y > 1)
-                        && ((Math.abs(i) * 7 + y * 11) % 29 != 0)
-                        && !(Math.abs(i) > 13 && y > 2 && (i + y) % 5 == 0);
-                if (damaged) {
-                    BlockState wallState = (y == 0 || (i + y) % 7 == 0) ? p.weathered : p.wall;
-                    w.setBlockState(c.add(i, y, -20), wallState, 2);
-                    w.setBlockState(c.add(i, y, 20), wallState, 2);
-                    w.setBlockState(c.add(-20, y, i), wallState, 2);
-                    w.setBlockState(c.add(20, y, i), wallState, 2);
-                }
+            int height = 2 + (int) (1.5D + 1.5D * Math.sin(i * 0.27D));
+            boolean collapsedGap = Math.abs(i) > 6 && (Math.abs(i * 7 + 13) % 19 < 4);
+            for (int y = 0; y <= height; y++) {
+                boolean upperDamage = y > 1 && ((i * 11 + y * 7) % 13 == 0
+                        || (Math.abs(i) > 12 && y == height));
+                if (collapsedGap || upperDamage) continue;
+                BlockState wallState = (y == 0 || (i + y) % 5 == 0) ? p.weathered : p.wall;
+                w.setBlockState(c.add(i, y, -20), wallState, 2);
+                w.setBlockState(c.add(i, y, 20), wallState, 2);
+                w.setBlockState(c.add(-20, y, i), wallState, 2);
+                w.setBlockState(c.add(20, y, i), wallState, 2);
             }
-            if (i % 4 == 0) {
-                w.setBlockState(c.add(i, 5, -20), p.roof, 2);
-                w.setBlockState(c.add(i, 5, 20), p.roof, 2);
-                w.setBlockState(c.add(-20, 5, i), p.roof, 2);
-                w.setBlockState(c.add(20, 5, i), p.roof, 2);
+            if (i % 3 == 0 && !collapsedGap) {
+                w.setBlockState(c.add(i, height + 1, -20), p.roof, 2);
+                w.setBlockState(c.add(i, height + 1, 20), p.roof, 2);
+                w.setBlockState(c.add(-20, height + 1, i), p.roof, 2);
+                w.setBlockState(c.add(20, height + 1, i), p.roof, 2);
             }
         }
+        // Угловые башни тоже частично обрушены.
         for (int x : new int[]{-20, 20}) for (int z : new int[]{-20, 20}) {
-            for (int y = 0; y <= 9; y++) {
-                w.setBlockState(c.add(x, y, z), y == 9 ? p.accent : p.wall, 2);
-                if (y > 1 && y < 8) w.setBlockState(c.add(x + (x < 0 ? 1 : -1), y, z), Blocks.AIR.getDefaultState(), 2);
+            int towerHeight = 6 + r.nextInt(5);
+            for (int y = 0; y <= towerHeight; y++) {
+                boolean brokenFace = y > 3 && ((x + z + y * 3) & 3) == 0;
+                if (!brokenFace) w.setBlockState(c.add(x, y, z), y == towerHeight ? p.accent : p.wall, 2);
+                if (y > 1 && y < towerHeight - 1) {
+                    w.setBlockState(c.add(x + (x < 0 ? 1 : -1), y, z), Blocks.AIR.getDefaultState(), 2);
+                }
             }
-            w.setBlockState(c.add(x, 10, z), p.roof, 2);
+            w.setBlockState(c.add(x, towerHeight + 1, z), p.roof, 2);
+        }
+        // Обломки у стен и проломов.
+        for (int i = 0; i < 34; i++) {
+            int side = r.nextInt(4);
+            int along = -19 + r.nextInt(39);
+            int inward = r.nextInt(3);
+            int x = side < 2 ? along : (side == 2 ? -20 + inward : 20 - inward);
+            int z = side < 2 ? (side == 0 ? -20 + inward : 20 - inward) : along;
+            BlockPos rubble = c.add(x, 0, z);
+            w.setBlockState(rubble, r.nextBoolean() ? p.weathered : Blocks.MOSSY_COBBLESTONE.getDefaultState(), 2);
+            if (r.nextInt(3) == 0) w.setBlockState(rubble.up(), p.stair, 2);
         }
     }
 

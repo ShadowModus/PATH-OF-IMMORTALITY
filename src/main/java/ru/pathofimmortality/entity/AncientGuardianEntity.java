@@ -72,17 +72,17 @@ public class AncientGuardianEntity extends MonsterEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENTITY_EVOKER_AMBIENT;
+        switch (getGuardianVariant()) { case THUNDER: return SoundEvents.ENTITY_BLAZE_AMBIENT; case VOID: return SoundEvents.ENTITY_ENDERMAN_AMBIENT; case SWORD: return SoundEvents.ENTITY_EVOKER_AMBIENT; default: return SoundEvents.BLOCK_BEACON_AMBIENT; }
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENTITY_IRON_GOLEM_HURT;
+        switch (getGuardianVariant()) { case THUNDER: return SoundEvents.ENTITY_BLAZE_HURT; case VOID: return SoundEvents.ENTITY_ENDERMAN_HURT; case SWORD: return SoundEvents.ENTITY_EVOKER_HURT; default: return SoundEvents.ENTITY_IRON_GOLEM_HURT; }
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENTITY_IRON_GOLEM_DEATH;
+        switch (getGuardianVariant()) { case THUNDER: return SoundEvents.ENTITY_BLAZE_DEATH; case VOID: return SoundEvents.ENTITY_ENDERMAN_DEATH; case SWORD: return SoundEvents.ENTITY_EVOKER_DEATH; default: return SoundEvents.ENTITY_IRON_GOLEM_DEATH; }
     }
 
     @Override
