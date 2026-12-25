@@ -420,37 +420,96 @@ public final class AncientRuinGenerator {
         roofTier(w,c.add(0,9,0),4,5,p);
     }
 
-    private static void brokenRuins(ServerWorld w,BlockPos c,Palette p,Random r,int count) {
-        for(int i=0;i<count;i++) {
-            int x=-18+r.nextInt(37),z=-18+r.nextInt(37);
-            int h=1+r.nextInt(4);
-            for(int y=0;y<h;y++)
-                w.setBlockState(c.add(x,y,z),y==h-1?p.weathered:p.wall,2);
-            if(r.nextBoolean()) w.setBlockState(c.add(x+h%2,0,z+1),p.stair,2);
+    /**
+     * Обломки лежат отдельными группами у внешних границ комплекса.
+     * Они не ставятся поверх залов, колонн и центральных площадей: разрушение
+     * должно выглядеть как обвал стены, а не случайные столбы посреди двора.
+     */
+    private static void brokenRuins(ServerWorld w, BlockPos c, Palette p, Random r, int count) {
+        for (int i = 0; i < count; i++) {
+            int side = r.nextInt(4);
+            int along = -17 + r.nextInt(35);
+            int x = side < 2 ? along : (side == 2 ? -19 : 19);
+            int z = side < 2 ? (side == 0 ? -19 : 19) : along;
+            int length = 1 + r.nextInt(3);
+            for (int n = 0; n < length; n++) {
+                int px = x + (side < 2 ? n - 1 : 0);
+                int pz = z + (side < 2 ? 0 : n - 1);
+                BlockPos base = c.add(px, 0, pz);
+                if (!w.isAirBlock(base)) continue;
+                w.setBlockState(base, r.nextBoolean() ? p.weathered : p.wall, 2);
+                if (r.nextInt(3) == 0 && w.isAirBlock(base.up()))
+                    w.setBlockState(base.up(), p.weathered, 2);
+                if (r.nextInt(4) == 0 && w.isAirBlock(base.up(2)))
+                    w.setBlockState(base.up(2), p.stair, 2);
+            }
+        }
+        // Несколько обломков у входной дороги, но не на самой дорожке.
+        for (int side : new int[]{-1, 1}) {
+            for (int z = 16; z <= 20; z += 2) {
+                BlockPos rubble = c.add(side * (7 + r.nextInt(3)), 0, z);
+                if (w.isAirBlock(rubble))
+                    w.setBlockState(rubble, p.weathered, 2);
+            }
         }
     }
 
     private static void clearAndFoundation(ServerWorld w, BlockPos c, Palette p, Random r) {
-        // Каменная терраса 45x45 с несколькими уровнями и широкими ступенями.
+        // Центральное плато остаётся ровным для залов, но внешний контур
+        // превращается в многоярусную каменную платформу с уступами и подпорками.
         for (int x = -22; x <= 22; x++) for (int z = -22; z <= 22; z++) {
             int ax = Math.abs(x), az = Math.abs(z);
             int edge = Math.max(ax, az);
             int chamferedEdge = edge + Math.min(ax, az) / 2;
             if (chamferedEdge > 30) continue;
-            BlockPos floor = c.add(x, -1, z);
-            boolean cracked = edge > 17 && r.nextInt(3) != 0;
+            int level = edge <= 12 ? -1 : edge <= 16 ? -2 : edge <= 19 ? -3 : -4;
+            BlockPos floor = c.add(x, level, z);
+            boolean cracked = edge > 14 && r.nextInt(4) != 0;
             w.setBlockState(floor, cracked ? p.weathered : p.floor, 2);
             if (edge <= 17) {
-                for (int y = 0; y <= 5; y++) w.setBlockState(c.add(x, y, z), Blocks.AIR.getDefaultState(), 2);
+                for (int y = 0; y <= 5; y++)
+                    w.setBlockState(c.add(x, y, z), Blocks.AIR.getDefaultState(), 2);
+            }
+            // Открытые торцы уступов получают подпорные каменные блоки.
+            if (edge >= 13 && edge <= 20 && (ax == edge || az == edge)
+                    && (x + z) % 3 != 0) {
+                for (int y = level + 1; y <= -1; y++)
+                    w.setBlockState(c.add(x, y, z), p.weathered, 2);
             }
         }
-        // Парапеты и широкая лестница с южной стороны.
-        for (int x = -7; x <= 7; x++) {
-            for (int y = 0; y < 3; y++) {
-                w.setBlockState(c.add(x, y, 22), p.trim, 2);
-                w.setBlockState(c.add(x, y, 21), p.trim, 2);
+        // Контрфорсы по четырём сторонам: платформа визуально опирается на склон.
+        for (int along = -18; along <= 18; along += 6) {
+            for (int side : new int[]{-1, 1}) {
+                int x = side * 20;
+                int z = along;
+                for (int y = -4; y <= -1; y++) {
+                    if (y == -1 || (y + along) % 3 == 0)
+                        w.setBlockState(c.add(x, y, z), p.wall, 2);
+                }
+                x = along;
+                z = side * 20;
+                for (int y = -4; y <= -1; y++) {
+                    if (y == -1 || (y + along) % 3 == 0)
+                        w.setBlockState(c.add(x, y, z), p.wall, 2);
+                }
             }
-            w.setBlockState(c.add(x, -1, 20), p.floor, 2);
+        }
+        // Широкая южная лестница связывает нижний уровень с верхним двором.
+        for (int x = -7; x <= 7; x++) {
+            for (int step = 0; step < 4; step++) {
+                int z = 22 - step;
+                w.setBlockState(c.add(x, -4 + step, z), p.stair, 2);
+                if (step < 3) w.setBlockState(c.add(x, -5 + step, z), p.weathered, 2);
+            }
+        }
+        // Сломанные участки парапета и каменные ограничители вдоль подъёма.
+        for (int side : new int[]{-1, 1}) {
+            for (int z = 19; z <= 22; z++) {
+                if (z == 20 && side == 1) continue;
+                w.setBlockState(c.add(side * 8, -1, z), p.trim, 2);
+                if ((z + side) % 3 != 0)
+                    w.setBlockState(c.add(side * 8, 0, z), p.weathered, 2);
+            }
         }
     }
 
