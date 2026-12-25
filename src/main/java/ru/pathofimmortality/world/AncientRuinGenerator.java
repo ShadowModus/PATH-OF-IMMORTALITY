@@ -107,11 +107,15 @@ public final class AncientRuinGenerator {
      * оказался наполовину в воде или на резком перепаде высот.
      */
     private static void loadBuildChunks(ServerWorld world, BlockPos center) {
-        int chunkX = Math.floorDiv(center.getX(), 16);
-        int chunkZ = Math.floorDiv(center.getZ(), 16);
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                world.getChunk(chunkX + dx, chunkZ + dz);
+        // Габарит комплекса 45x45 может пересекать 3 или 4 чанка по каждой оси,
+        // особенно если найденная площадка смещена от центра исходного чанка.
+        int minChunkX = Math.floorDiv(center.getX() - 23, 16);
+        int maxChunkX = Math.floorDiv(center.getX() + 23, 16);
+        int minChunkZ = Math.floorDiv(center.getZ() - 23, 16);
+        int maxChunkZ = Math.floorDiv(center.getZ() + 23, 16);
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                world.getChunk(cx, cz);
             }
         }
     }
@@ -277,7 +281,7 @@ public final class AncientRuinGenerator {
         }
         for (int x : new int[]{-9, -6, 7, 10}) {
             for (int y = 1; y <= 3; y++) {
-                if ((x + y) % 2 == 0) w.setBlockState(c.add(x, y, hz + 7), Blocks.VINE.getDefaultState(), 2);
+                if ((x + y) % 2 == 0) w.setBlockState(c.add(x, y, hz + 7), p.weathered, 2);
             }
         }
         for (int y = 9; y <= 14; y++) w.setBlockState(c.add(0, y, hz), y == 14 ? p.accent : p.column, 2);
