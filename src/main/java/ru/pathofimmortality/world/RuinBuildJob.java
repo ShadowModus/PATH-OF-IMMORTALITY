@@ -95,8 +95,15 @@ final class RuinBuildJob {
         }
         long deadline = System.nanoTime() + TICK_BUDGET_NANOS;
         do {
-            step();
-        } while (phase != Phase.DONE && cooldown == 0 && System.nanoTime() < deadline);
+            try {
+                step();
+            } catch (RuntimeException error) {
+                LOGGER.error("Ruin {}: build step failed; stopping this ruin safely", sect.id, error);
+                AncientRuinGenerator.markFailed(sect.id);
+                phase = Phase.FAILED;
+            }
+        } while (phase != Phase.DONE && phase != Phase.FAILED
+                && cooldown == 0 && System.nanoTime() < deadline);
         return phase == Phase.DONE || phase == Phase.FAILED;
     }
 
