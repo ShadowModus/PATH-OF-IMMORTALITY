@@ -18,6 +18,7 @@ import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import ru.pathofimmortality.PathOfImmortality;
+import ru.pathofimmortality.registry.ModBlocks;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -70,13 +71,10 @@ public final class AncientRuinGenerator {
                 return;
             }
             BlockPos pos = pending.sect.getPosition();
-            // Владение занимает примерно 45x45 блоков. Не трогаем соседние чанки,
-            // пока они не загружены естественным образом игроком/сервером.
-            if (!pending.world.isAreaLoaded(pos.add(-23, 0, -23), pos.add(23, 255, 23))) {
-                pending.retryCooldown = 100;
-                PENDING_RUINS.add(pending);
-                return;
-            }
+            // Надёжно подгружаем ограниченную область 3x3 чанка вокруг центра.
+            // Раньше генератор только ждал, пока все соседние чанки случайно окажутся
+            // загружены одновременно; из-за этого очередь могла бесконечно ждать.
+            loadBuildChunks(pending.world, pos);
             BlockPos center = findDryBuildSite(pending.world, pos);
             if (center == null) {
                 // Не строим владение в океане/озере или на непригодном склоне.
@@ -108,13 +106,25 @@ public final class AncientRuinGenerator {
      * центральный блок, но и вся площадь с шагом 4 блока, чтобы дворец не
      * оказался наполовину в воде или на резком перепаде высот.
      */
+    private static void loadBuildChunks(ServerWorld world, BlockPos center) {
+        int chunkX = Math.floorDiv(center.getX(), 16);
+        int chunkZ = Math.floorDiv(center.getZ(), 16);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                world.getChunk(chunkX + dx, chunkZ + dz);
+            }
+        }
+    }
+
     private static BlockPos findDryBuildSite(ServerWorld world, BlockPos origin) {
-        for (int radius = 0; radius <= 64; radius += 8) {
+        for (int radius = 0; radius <= 24; radius += 8) {
             for (int dx = -radius; dx <= radius; dx += 8) {
                 for (int dz = -radius; dz <= radius; dz += 8) {
                     if (radius > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
                     int x = origin.getX() + dx;
                     int z = origin.getZ() + dz;
+                    BlockPos candidate = new BlockPos(x, 0, z);
+                    loadBuildChunks(world, candidate);
                     BlockPos min = new BlockPos(x - 23, 0, z - 23);
                     BlockPos max = new BlockPos(x + 23, 255, z + 23);
                     if (!world.isAreaLoaded(min, max)) continue;
@@ -138,7 +148,7 @@ public final class AncientRuinGenerator {
                             maxY = Math.max(maxY, y);
                         }
                     }
-                    if (suitable && maxY - minY <= 5 && centerY > 50 && centerY < 220) {
+                    if (suitable && maxY - minY <= 7 && centerY > 50 && centerY < 220) {
                         return new BlockPos(x, centerY, z);
                     }
                 }
@@ -180,7 +190,7 @@ public final class AncientRuinGenerator {
         for (int x = -22; x <= 22; x++) for (int z = -22; z <= 22; z++) {
             int edge = Math.max(Math.abs(x), Math.abs(z));
             BlockPos floor = c.add(x, -1, z);
-            w.setBlockState(floor, edge > 19 && r.nextInt(5) == 0 ? p.weathered : p.floor, 2);
+            w.setBlockState(floor, edge > 19 && r.nextInt(3) == 0 ? p.weathered : p.floor, 2);
             if (edge <= 17) {
                 for (int y = 0; y <= 5; y++) w.setBlockState(c.add(x, y, z), Blocks.AIR.getDefaultState(), 2);
             }
@@ -198,11 +208,15 @@ public final class AncientRuinGenerator {
     private static void buildOuterWall(ServerWorld w, BlockPos c, Palette p, Random r) {
         for (int i = -20; i <= 20; i++) {
             for (int y = 0; y <= 4; y++) {
-                if (Math.abs(i) > 5 || y > 1) {
-                    w.setBlockState(c.add(i, y, -20), p.wall, 2);
-                    w.setBlockState(c.add(i, y, 20), p.wall, 2);
-                    w.setBlockState(c.add(-20, y, i), p.wall, 2);
-                    w.setBlockState(c.add(20, y, i), p.wall, 2);
+                boolean damaged = (Math.abs(i) > 5 || y > 1)
+                        && ((Math.abs(i) * 7 + y * 11) % 29 != 0)
+                        && !(Math.abs(i) > 13 && y > 2 && (i + y) % 5 == 0);
+                if (damaged) {
+                    BlockState wallState = (y == 0 || (i + y) % 7 == 0) ? p.weathered : p.wall;
+                    w.setBlockState(c.add(i, y, -20), wallState, 2);
+                    w.setBlockState(c.add(i, y, 20), wallState, 2);
+                    w.setBlockState(c.add(-20, y, i), wallState, 2);
+                    w.setBlockState(c.add(20, y, i), wallState, 2);
                 }
             }
             if (i % 4 == 0) {
@@ -225,13 +239,16 @@ public final class AncientRuinGenerator {
         // Главный дворец 19x15, высокий зал с колоннадой и многоярусной крышей.
         int hx = 0, hz = -8;
         for (int x = -9; x <= 9; x++) for (int z = -7; z <= 7; z++) {
-            w.setBlockState(c.add(hx + x, 0, hz + z), p.floor, 2);
+            BlockState floorState = ((x * 13 + z * 7) & 15) == 0 ? p.weathered : p.floor;
+            w.setBlockState(c.add(hx + x, 0, hz + z), floorState, 2);
             for (int y = 1; y <= 9; y++) {
                 boolean corner = Math.abs(x) == 9 && Math.abs(z) == 7;
                 boolean pillar = (Math.abs(x) == 8 || Math.abs(z) == 6) && (x % 4 == 0 || z % 4 == 0);
                 boolean wall = Math.abs(x) == 9 || Math.abs(z) == 7;
                 if (corner || pillar) w.setBlockState(c.add(hx + x, y, hz + z), y == 9 ? p.accent : p.column, 2);
-                else if (wall && y <= 5 && !(Math.abs(x) <= 2 && z == 7)) w.setBlockState(c.add(hx + x, y, hz + z), p.wall, 2);
+                else if (wall && y <= 5 && !(Math.abs(x) <= 2 && z == 7)
+                        && !((x * 5 + z * 3 + y * 11) % 17 == 0))
+                    w.setBlockState(c.add(hx + x, y, hz + z), (y == 1 || (x + z) % 6 == 0) ? p.weathered : p.wall, 2);
                 else w.setBlockState(c.add(hx + x, y, hz + z), Blocks.AIR.getDefaultState(), 2);
             }
         }
@@ -250,6 +267,19 @@ public final class AncientRuinGenerator {
         roofTier(w, c.add(0, 9, hz), 11, 9, p);
         roofTier(w, c.add(0, 11, hz), 9, 7, p);
         roofTier(w, c.add(0, 13, hz), 6, 4, p);
+        // Обрушенные участки кровли и следы многовекового зарастания.
+        for (int x = -10; x <= 10; x++) {
+            for (int z = -8; z <= 8; z++) {
+                if ((x * 17 + z * 11) % 23 == 0) {
+                    w.setBlockState(c.add(x, 9, hz + z), Blocks.AIR.getDefaultState(), 2);
+                }
+            }
+        }
+        for (int x : new int[]{-9, -6, 7, 10}) {
+            for (int y = 1; y <= 3; y++) {
+                if ((x + y) % 2 == 0) w.setBlockState(c.add(x, y, hz + 7), Blocks.VINE.getDefaultState(), 2);
+            }
+        }
         for (int y = 9; y <= 14; y++) w.setBlockState(c.add(0, y, hz), y == 14 ? p.accent : p.column, 2);
     }
 
@@ -453,29 +483,31 @@ public final class AncientRuinGenerator {
             this.lamp=lamp; this.waterFeature=waterFeature;
         }
         static Palette forSect(String id) {
+            BlockState jadeBrick = ModBlocks.CELESTIAL_JADE_BRICKS.get().getDefaultState();
+            BlockState runeStone = ModBlocks.ANCIENT_RUNE_STONE.get().getDefaultState();
+            BlockState altar = ModBlocks.SPIRIT_ALTAR.get().getDefaultState();
+            BlockState jadeSlab = ModBlocks.JADE_SLAB.get().getDefaultState();
             if ("jade_lotus".equals(id)) return new Palette(
-                    Blocks.POLISHED_DIORITE.getDefaultState(), Blocks.PRISMARINE_BRICKS.getDefaultState(),
-                    Blocks.PRISMARINE_BRICKS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(),
-                    Blocks.DARK_PRISMARINE.getDefaultState(), Blocks.EMERALD_BLOCK.getDefaultState(),
-                    Blocks.LIME_CONCRETE.getDefaultState(), Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
+                    jadeBrick, runeStone, Blocks.PRISMARINE_BRICKS.getDefaultState(),
+                    Blocks.SEA_LANTERN.getDefaultState(), jadeSlab, Blocks.EMERALD_BLOCK.getDefaultState(),
+                    altar, Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
                     Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.SEA_LANTERN.getDefaultState(), true);
             if ("heaven_thunder".equals(id)) return new Palette(
-                    Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(),
+                    Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), runeStone,
                     Blocks.OBSIDIAN.getDefaultState(), Blocks.GILDED_BLACKSTONE.getDefaultState(),
-                    Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState(),
-                    Blocks.REDSTONE_LAMP.getDefaultState(), Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.getDefaultState(),
+                    jadeSlab, Blocks.GOLD_BLOCK.getDefaultState(), altar,
+                    Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.getDefaultState(),
                     Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.getDefaultState(), Blocks.SOUL_LANTERN.getDefaultState(), false);
             if ("void_keepers".equals(id)) return new Palette(
-                    Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.OBSIDIAN.getDefaultState(),
+                    Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), runeStone,
                     Blocks.CRYING_OBSIDIAN.getDefaultState(), Blocks.PURPUR_BLOCK.getDefaultState(),
-                    Blocks.PURPUR_BLOCK.getDefaultState(), Blocks.PURPUR_PILLAR.getDefaultState(),
-                    Blocks.RESPAWN_ANCHOR.getDefaultState(), Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
+                    jadeSlab, Blocks.PURPUR_PILLAR.getDefaultState(), altar,
+                    Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
                     Blocks.PURPUR_STAIRS.getDefaultState(), Blocks.SOUL_LANTERN.getDefaultState(), false);
             return new Palette(
-                    Blocks.STONE_BRICKS.getDefaultState(), Blocks.MOSSY_STONE_BRICKS.getDefaultState(),
-                    Blocks.QUARTZ_PILLAR.getDefaultState(), Blocks.LAPIS_BLOCK.getDefaultState(),
-                    Blocks.PRISMARINE_BRICKS.getDefaultState(), Blocks.LIGHT_BLUE_CONCRETE.getDefaultState(),
-                    Blocks.LAPIS_BLOCK.getDefaultState(), Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
+                    jadeBrick, runeStone, Blocks.QUARTZ_PILLAR.getDefaultState(),
+                    Blocks.LAPIS_BLOCK.getDefaultState(), jadeSlab, Blocks.LIGHT_BLUE_CONCRETE.getDefaultState(),
+                    altar, Blocks.CRACKED_STONE_BRICKS.getDefaultState(),
                     Blocks.STONE_BRICK_STAIRS.getDefaultState(), Blocks.LANTERN.getDefaultState(), false);
         }
     }
