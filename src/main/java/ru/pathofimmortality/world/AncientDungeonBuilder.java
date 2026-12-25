@@ -25,29 +25,49 @@ public final class AncientDungeonBuilder {
     private static final boolean ENABLE_GUARDIAN_SPAWNING = true;
     private AncientDungeonBuilder() { }
 
-    public static void build(ServerWorld world, BlockPos surface, String sectId) {
+    /** Число небольших этапов, чтобы не строить всё подземелье за один серверный тик. */
+    public static int getBuildStepCount() { return 10; }
+
+    /**
+     * Выполняет один этап подземелья и возвращает индекс следующего этапа.
+     * Этапы сделаны повторяемыми: если мир сохранится между ними, генератор
+     * безопасно продолжит с начала подземелья на той же площадке.
+     */
+    public static int buildStep(ServerWorld world, BlockPos surface, String sectId, int step) {
         int libraryY = surface.getY() - 12;
         int trialY = surface.getY() - 26;
         int vaultY = surface.getY() - 40;
-        if (vaultY < 8) return;
+        if (vaultY < 8 || step >= getBuildStepCount()) return getBuildStepCount();
 
-        Random random = new Random(world.getSeed() ^ ((long) sectId.hashCode() * 341873128712L));
         BlockState brick = brickFor(sectId);
         BlockState trim = trimFor(sectId);
         BlockPos library = new BlockPos(surface.getX(), libraryY, surface.getZ());
         BlockPos trial = new BlockPos(surface.getX(), trialY, surface.getZ());
         BlockPos vault = new BlockPos(surface.getX(), vaultY, surface.getZ());
+        long seed = world.getSeed() ^ ((long) sectId.hashCode() * 341873128712L)
+                ^ (0x9E3779B97F4A7C15L * (step + 1L));
+        Random random = new Random(seed);
 
-        carveRoom(world, library, 11, 8, 7, brick, sectId);
-        carveRoom(world, trial, 12, 10, 8, brick, sectId);
-        carveRoom(world, vault, 9, 9, 9, brick, sectId);
-        buildShaft(world, surface, libraryY, trialY, vaultY, brick, trim);
-        connectToShaft(world, library, brick);
-        connectToShaft(world, trial, brick);
-        connectToShaft(world, vault, brick);
-        buildArchive(world, library, sectId, random, brick, trim);
-        buildTrialHall(world, trial, sectId, random, brick, trim);
-        buildAncestorSanctum(world, vault, sectId, random, brick, trim);
+        switch (step) {
+            case 0: carveRoom(world, library, 11, 8, 7, brick, sectId); break;
+            case 1: carveRoom(world, trial, 12, 10, 8, brick, sectId); break;
+            case 2: carveRoom(world, vault, 9, 9, 9, brick, sectId); break;
+            case 3: buildShaft(world, surface, libraryY, trialY, vaultY, brick, trim); break;
+            case 4: connectToShaft(world, library, brick); break;
+            case 5: connectToShaft(world, trial, brick); break;
+            case 6: connectToShaft(world, vault, brick); break;
+            case 7: buildArchive(world, library, sectId, random, brick, trim); break;
+            case 8: buildTrialHall(world, trial, sectId, random, brick, trim); break;
+            case 9: buildAncestorSanctum(world, vault, sectId, random, brick, trim); break;
+            default: break;
+        }
+        return step + 1;
+    }
+
+    /** Совместимый синхронный вход для старых вызовов и инструментальных тестов. */
+    public static void build(ServerWorld world, BlockPos surface, String sectId) {
+        for (int step = 0; step < getBuildStepCount(); step++)
+            buildStep(world, surface, sectId, step);
     }
 
     private static BlockState brickFor(String id) {
