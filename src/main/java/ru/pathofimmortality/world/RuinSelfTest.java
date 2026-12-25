@@ -96,7 +96,7 @@ public final class RuinSelfTest {
             if (world.getBlockState(pos).getBlock() == e.state.getBlock()) same++;
         }
         LOGGER.info("POI-SELFTEST {} at {}: {}/{} template blocks in place", id, c, same, blocks.size());
-        check(id + " template >= 97%", same >= blocks.size() * 0.97);
+        check(id + " template >= 99%", same >= blocks.size() * 0.99);
         check(id + " surface chest", hasLoot(world, c.add("void_keepers".equals(id) ? 16 : -16, 0, 0)));
         check(id + " hidden chest", hasLoot(world, c.add(2, -2, 2)));
         check(id + " entrance ladder", world.getBlockState(c.add(-9, -1, 0)).getBlock() == Blocks.LADDER);
