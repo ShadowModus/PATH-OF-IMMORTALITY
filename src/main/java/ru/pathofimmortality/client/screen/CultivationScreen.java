@@ -162,14 +162,19 @@ public class CultivationScreen extends Screen {
                 ? "Не открыт" : CultivationPath.displayName(data.secondaryPath);
         fit(m, "Второй путь: " + secondary, rx, y + 174, 150, 0xFF3D3020);
         fit(m, "Мастерство: " + data.pathMastery + " / 1000", rx, y + 190, 150, 0xFF3D3020);
-        fit(m, "Постижение Дао: " + data.daoInsight + " / 1000", rx, y + 205, 150, 0xFF3D3020);
 
+        // Нижняя строка страницы остаётся свободной: выбор пути и испытание
+        // показываются вместо второстепенной статистики, а не поверх рамки и кнопок.
         if (!pathChosen) {
-            fit(m, "Выбор: " + CultivationPath.selectable(pathChoiceIndex).getDisplayName(),
-                    rx, y + 220, 150, 0xFF286D83);
+            fit(m, "Выбираемый путь:", rx, y + 190, 150, 0xFF76552D);
+            fit(m, CultivationPath.selectable(pathChoiceIndex).getDisplayName(),
+                    rx, y + 205, 150, 0xFF286D83);
         } else if (data.tribulationActive) {
             fit(m, "НЕБЕСНАЯ КАРА: " + data.tribulationStrikes + " / 3",
-                    rx, y + 220, 150, 0xFF8A4134);
+                    rx, y + 205, 150, 0xFF8A4134);
+        } else {
+            fit(m, "Постижение Дао: " + data.daoInsight + " / 1000",
+                    rx, y + 205, 150, 0xFF3D3020);
         }
 
         super.render(m, mouseX, mouseY, partialTicks);
