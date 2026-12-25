@@ -26,6 +26,8 @@ public final class AncientRuinGenerator {
 
     private static final Queue<RuinBuildJob> PENDING_RUINS = new ArrayDeque<>();
     private static final Set<String> PENDING_KEYS = new HashSet<>();
+    /** Ошибка шаблона не должна запускать бесконечные попытки каждый тик. */
+    private static final Set<String> FAILED_KEYS = new HashSet<>();
 
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
@@ -74,8 +76,12 @@ public final class AncientRuinGenerator {
 
     static void enqueue(ServerWorld world, AncientSectWorldData data,
                         AncientSectWorldData.AncientSectRecord sect) {
-        if (sect.isGenerated()) return;
+        if (sect.isGenerated() || FAILED_KEYS.contains(sect.id)) return;
         if (PENDING_KEYS.add(sect.id)) PENDING_RUINS.add(new RuinBuildJob(world, data, sect));
+    }
+
+    static void markFailed(String sectId) {
+        FAILED_KEYS.add(sectId);
     }
 
     @SubscribeEvent
@@ -92,5 +98,6 @@ public final class AncientRuinGenerator {
     public static void onServerStopped(FMLServerStoppedEvent event) {
         PENDING_RUINS.clear();
         PENDING_KEYS.clear();
+        FAILED_KEYS.clear();
     }
 }
