@@ -13,6 +13,7 @@ import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.world.server.ServerWorld;
 import ru.pathofimmortality.entity.AncientGuardianEntity;
 import ru.pathofimmortality.registry.ModEntities;
+import ru.pathofimmortality.registry.ModBlocks;
 
 import java.util.Random;
 
@@ -224,18 +225,35 @@ public final class AncientDungeonBuilder {
                     w.setBlockState(c.add(x, y, z), y == 3 ? trim : brick, 2);
             }
         }
-        w.setBlockState(c, Blocks.LODESTONE.getDefaultState(), 3);
+        // Центральный алтарь — точка пробуждения наследия, а не контейнер с добычей.
+        w.setBlockState(c, ModBlocks.SPIRIT_ALTAR.get().getDefaultState(), 3);
         w.setBlockState(c.up(), Blocks.END_ROD.getDefaultState(), 3);
         for (int x = -3; x <= 3; x++) {
             w.setBlockState(c.add(x, 0, -8), Blocks.IRON_BARS.getDefaultState(), 3);
             w.setBlockState(c.add(x, 0, 8), Blocks.IRON_BARS.getDefaultState(), 3);
         }
         w.setBlockState(c.add(0, 0, -8), Blocks.AIR.getDefaultState(), 3);
-        BlockPos treasure = c.add(5, 0, 0);
-        placeChest(w, treasure, Direction.WEST, new ItemStack[]{
-                new ItemStack(Items.DIAMOND, 3 + random.nextInt(4)), new ItemStack(Items.GOLDEN_APPLE, 2),
-                new ItemStack(Items.ENCHANTED_BOOK, 1), new ItemStack(Items.NETHER_STAR, 1)
-        });
+
+        // Четыре рунических столпа. Их порядок различается у каждой секты.
+        int[][] directions = new int[][]{{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        for (int[] direction : directions) {
+            int px = direction[0] * 5;
+            int pz = direction[1] * 5;
+            for (int y = 0; y <= 3; y++) w.setBlockState(c.add(px, y, pz), brick, 2);
+            w.setBlockState(c.add(px, 4, pz), ModBlocks.ANCIENT_RUNE_STONE.get().getDefaultState(), 3);
+            w.setBlockState(c.add(px, 5, pz), trim, 3);
+        }
+
+        // Цветные метки на полу подсказывают последовательность активации.
+        int[] sequence = inheritanceSequence(id);
+        BlockState[] marks = new BlockState[]{
+                Blocks.BLUE_CARPET.getDefaultState(), Blocks.LIME_CARPET.getDefaultState(),
+                Blocks.YELLOW_CARPET.getDefaultState(), Blocks.PURPLE_CARPET.getDefaultState()
+        };
+        for (int step = 0; step < sequence.length; step++) {
+            int[] direction = directions[sequence[step]];
+            w.setBlockState(c.add(direction[0] * 6, 0, direction[1] * 6), marks[step], 3);
+        }
 
         if (!ENABLE_GUARDIAN_SPAWNING) return;
         AxisAlignedBB area = new AxisAlignedBB(c.add(-10, -1, -10), c.add(11, 10, 11));
@@ -254,6 +272,13 @@ public final class AncientDungeonBuilder {
                 w.addEntity(guardian);
             }
         }
+    }
+
+    private static int[] inheritanceSequence(String id) {
+        if ("jade_lotus".equals(id)) return new int[]{1, 0, 3, 2};
+        if ("heaven_thunder".equals(id)) return new int[]{0, 1, 2, 3};
+        if ("void_keepers".equals(id)) return new int[]{0, 2, 3, 1};
+        return new int[]{0, 2, 1, 3};
     }
 
     private static void placeChest(ServerWorld w, BlockPos pos, Direction facing, ItemStack[] stacks) {

@@ -1,0 +1,164 @@
+package ru.pathofimmortality.world;
+
+import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.SoundEvents;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.particles.ParticleTypes;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import ru.pathofimmortality.PathOfImmortality;
+import ru.pathofimmortality.cultivation.CultivatorProvider;
+import ru.pathofimmortality.entity.AncientGuardianEntity;
+import ru.pathofimmortality.network.CultivationNetwork;
+import ru.pathofimmortality.registry.ModBlocks;
+import ru.pathofimmortality.registry.ModItems;
+
+import java.util.UUID;
+
+/**
+ * Испытания древних наследий: индивидуальная последовательность рун,
+ * победа над хранителем и однократное пробуждение реликвии предка.
+ */
+@Mod.EventBusSubscriber(modid = PathOfImmortality.MOD_ID)
+public final class AncientInheritanceEvents {
+    private AncientInheritanceEvents() { }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getPlayer() instanceof ServerPlayerEntity)) return;
+        if (!(event.getWorld() instanceof ServerWorld)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
+        ServerWorld world = (ServerWorld) event.getWorld();
+        BlockPos clicked = event.getPos();
+        AncientSectWorldData data = world.getSavedData().getOrCreate(
+                AncientSectWorldData::new, AncientSectWorldData.DATA_NAME);
+
+        for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
+            BlockPos vault = sect.getPosition().add(0, -40, 0);
+            int pillar = getPillarIndex(vault, clicked);
+            if (pillar >= 0 && world.getBlockState(clicked).getBlock() == ModBlocks.ANCIENT_RUNE_STONE.get()) {
+                activateRune(event, world, player, data, sect, pillar, clicked);
+                return;
+            }
+            if (clicked.equals(vault) && world.getBlockState(clicked).getBlock() == ModBlocks.SPIRIT_ALTAR.get()) {
+                awakenInheritance(event, world, player, data, sect, vault);
+                return;
+            }
+        }
+    }
+
+    private static int getPillarIndex(BlockPos vault, BlockPos clicked) {
+        BlockPos[] pillars = new BlockPos[]{
+                vault.add(0, 4, -5), vault.add(5, 4, 0),
+                vault.add(0, 4, 5), vault.add(-5, 4, 0)
+        };
+        for (int i = 0; i < pillars.length; i++) if (pillars[i].equals(clicked)) return i;
+        return -1;
+    }
+
+    private static void activateRune(PlayerInteractEvent.RightClickBlock event, ServerWorld world,
+                                     ServerPlayerEntity player, AncientSectWorldData data,
+                                     AncientSectWorldData.AncientSectRecord sect, int pillar, BlockPos pos) {
+        event.setCanceled(true);
+        if (sect.isClaimed()) {
+            player.sendStatusMessage(new StringTextComponent("§8Память этого предка уже обрела наследника."), true);
+            return;
+        }
+        int progress = data.advanceInheritanceTrial(sect.id, player.getUniqueID(), pillar, sequenceFor(sect.id));
+        if (progress == -2) {
+            player.sendStatusMessage(new StringTextComponent("§8Печать больше не отвечает."), true);
+            return;
+        }
+        if (progress < 0) {
+            player.sendStatusMessage(new StringTextComponent("§cРуны погасли. Последовательность нарушена — начни снова по цветным меткам."), true);
+            world.playSound(null, pos, SoundEvents.BLOCK_NOTE_BLOCK_BASS, SoundCategory.BLOCKS, 0.8F, 0.7F);
+            return;
+        }
+        world.spawnParticle(ParticleTypes.ENCHANT, pos.getX() + 0.5D, pos.getY() + 0.7D,
+                pos.getZ() + 0.5D, 18, 0.35D, 0.45D, 0.35D, 0.25D);
+        world.playSound(null, pos, SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.BLOCKS, 0.8F, 1.1F);
+        if (progress >= 4) {
+            player.sendStatusMessage(new StringTextComponent("§bЧетыре печати пробуждены. Победи хранителя святилища и вернись к алтарю предка."), false);
+        } else {
+            player.sendStatusMessage(new StringTextComponent("§dРуническая печать: " + progress + "/4. Следуй цветам на полу."), true);
+        }
+    }
+
+    private static void awakenInheritance(PlayerInteractEvent.RightClickBlock event, ServerWorld world,
+                                           ServerPlayerEntity player, AncientSectWorldData data,
+                                           AncientSectWorldData.AncientSectRecord sect, BlockPos altar) {
+        event.setCanceled(true);
+        if (sect.isClaimed()) {
+            player.sendStatusMessage(new StringTextComponent("§8Наследие уже было передано достойному наследнику."), true);
+            return;
+        }
+        if (data.getInheritanceTrialProgress(sect.id, player.getUniqueID()) < 4) {
+            player.sendStatusMessage(new StringTextComponent("§7Алтарь безмолвен. Сначала пробуди четыре рунические печати."), true);
+            return;
+        }
+        AxisAlignedBB guardianArea = new AxisAlignedBB(altar.add(-12, -3, -12), altar.add(13, 12, 13));
+        boolean guardianAlive = !world.getEntitiesWithinAABB(AncientGuardianEntity.class, guardianArea,
+                entity -> entity.isAlive()).isEmpty();
+        if (guardianAlive) {
+            player.sendStatusMessage(new StringTextComponent("§cХранитель ещё связан с этим наследием. Одолей его, прежде чем коснуться алтаря."), true);
+            return;
+        }
+        if (!data.claimInheritance(sect.id, player.getUniqueID())) return;
+
+        ItemStack relic = createRelic(sect.id);
+        relic.getOrCreateTag().putString("AncientLegacy", sect.id);
+        if (!player.inventory.addItemStackToInventory(relic)) {
+            ItemEntity dropped = new ItemEntity(world, player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), relic);
+            world.addEntity(dropped);
+        }
+        player.getCapability(CultivatorProvider.CAPABILITY).ifPresent(cultivator -> {
+            cultivator.addDaoInsight(120);
+            cultivator.addPathMastery(80);
+            CultivationNetwork.sync(player, cultivator);
+        });
+        data.markDiscovered(sect.id);
+        world.spawnParticle(ParticleTypes.END_ROD, altar.getX() + 0.5D, altar.getY() + 1.0D,
+                altar.getZ() + 0.5D, 48, 0.8D, 1.0D, 0.8D, 0.04D);
+        world.spawnParticle(ParticleTypes.ENCHANT, altar.getX() + 0.5D, altar.getY() + 1.0D,
+                altar.getZ() + 0.5D, 64, 1.2D, 1.0D, 1.2D, 0.8D);
+        world.playSound(null, altar, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.BLOCKS, 1.0F, 0.75F);
+        player.sendStatusMessage(new StringTextComponent("§6Память предка пробудилась! Вы получили реликвию: " + relic.getDisplayName().getString()
+                + ". §b+120 прозрения Дао, +80 мастерства пути."), false);
+    }
+
+    private static ItemStack createRelic(String id) {
+        if ("jade_lotus".equals(id)) {
+            ItemStack stack = new ItemStack(ModItems.JADE_SPIRIT_FAN.get());
+            stack.setDisplayName(new StringTextComponent("Веер Возрождения Нефритового Лотоса"));
+            return stack;
+        }
+        if ("heaven_thunder".equals(id)) {
+            ItemStack stack = new ItemStack(ModItems.CELESTIAL_QI_STAFF.get());
+            stack.setDisplayName(new StringTextComponent("Жезл Девяти Небесных Громов"));
+            return stack;
+        }
+        if ("void_keepers".equals(id)) {
+            ItemStack stack = new ItemStack(Items.NETHER_STAR);
+            stack.setDisplayName(new StringTextComponent("Осколок Первого Разлома"));
+            return stack;
+        }
+        ItemStack stack = new ItemStack(ModItems.AZURE_WIND_SWORD.get());
+        stack.setDisplayName(new StringTextComponent("Наследие Лазурного Клинка"));
+        return stack;
+    }
+
+    private static int[] sequenceFor(String id) {
+        if ("jade_lotus".equals(id)) return new int[]{1, 0, 3, 2};
+        if ("heaven_thunder".equals(id)) return new int[]{0, 1, 2, 3};
+        if ("void_keepers".equals(id)) return new int[]{0, 2, 3, 1};
+        return new int[]{0, 2, 1, 3};
+    }
+}
