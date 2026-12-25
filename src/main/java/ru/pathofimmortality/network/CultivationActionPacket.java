@@ -45,7 +45,8 @@ public class CultivationActionPacket {
                 } else if (p.action >= CHOOSE_SECONDARY_PATH_BASE && p.action < CHOOSE_SECONDARY_PATH_BASE + 16) {
                     CultivationPath path = CultivationPath.selectableSecondary(
                             p.action - CHOOSE_SECONDARY_PATH_BASE, data.getPrimaryPath(), data.getUnlockedPaths());
-                    if (path != null && data.learnSecondaryPath(path.getId())) {
+                    if (CultivationPath.firstUnlockedHidden(data.getUnlockedPaths()) != null
+                            && path != null && data.learnSecondaryPath(path.getId())) {
                         player.sendStatusMessage(new StringTextComponent("§dНаследие позволило постичь второй путь: "
                                 + path.getDisplayName() + "."), false);
                     } else {

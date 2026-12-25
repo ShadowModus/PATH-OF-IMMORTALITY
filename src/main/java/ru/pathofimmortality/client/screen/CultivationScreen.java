@@ -118,6 +118,7 @@ public class CultivationScreen extends Screen {
     public void render(MatrixStack m, int mouseX, int mouseY, float partialTicks) {
         boolean pathChosen = hasPrimaryPath();
         boolean canChooseSecondary = pathChosen && !hasSecondaryPath()
+                && CultivationPath.firstUnlockedHidden(data.unlockedPaths) != null
                 && CultivationPath.secondaryCount(data.primaryPath, data.unlockedPaths) > 0;
         pathChoiceIndex = Math.floorMod(pathChoiceIndex, choiceCount());
         if (meditationButton != null) {
@@ -135,7 +136,7 @@ public class CultivationScreen extends Screen {
             choosePathButton.visible = showChoice;
             nextPathButton.active = showChoice;
             choosePathButton.active = showChoice;
-            nextPathButton.setMessage(new StringTextComponent(pathChosen ? "Другой путь" : "Другой путь"));
+            nextPathButton.setMessage(new StringTextComponent("Другой путь"));
             choosePathButton.setMessage(new StringTextComponent(pathChosen ? "Второй путь" : "Избрать"));
         }
 
