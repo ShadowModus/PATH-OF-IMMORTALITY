@@ -116,7 +116,7 @@ public final class RuinSelfTest {
     }
 
     private static void checkSpawns(ServerWorld world) {
-        long vanilla = world.getServer().func_244267_aX().getRegistry(Registry.BIOME_KEY).stream()
+        long vanilla = world.func_241828_r().getRegistry(Registry.BIOME_KEY).stream()
                 .flatMap(biome -> biome.getMobSpawnInfo().getSpawners(EntityClassification.MONSTER).stream())
                 .filter(spawner -> "minecraft".equals(spawner.type.getRegistryName().getNamespace()))
                 .count();
