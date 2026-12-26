@@ -8,7 +8,7 @@
 """
 import gzip, io, math, random, struct, sys, pathlib
 
-R = 38                      # половина ширины площадки (77x77)
+R = 50                      # половина ширины площадки (101x101)
 BOTTOM = -4
 MOD = "pathofimmortality:"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "src/main/resources/data/pathofimmortality/structures"
@@ -647,6 +647,36 @@ def void_keepers():
     return s
 
 
+def outer_courtyard(s, name):
+    """Внешний архитектурный пояс: дополнительные павильоны и церемониальные проходы."""
+    if name == "azure_sword":
+        post, wall, roofset = "stripped_spruce_log", [("smooth_quartz", 5), ("stone_bricks", 2)], ("dark_prismarine_stairs", "dark_prismarine_slab", "lapis_block")
+    elif name == "jade_lotus":
+        post, wall, roofset = "stripped_warped_stem", [("smooth_quartz", 5), ("prismarine_bricks", 2)], ("warped_stairs", "warped_slab", MOD + "celestial_jade_bricks")
+    elif name == "heaven_thunder":
+        post, wall, roofset = "polished_basalt", [("polished_blackstone_bricks", 5), ("blackstone", 2)], ("polished_blackstone_brick_stairs", "polished_blackstone_brick_slab", "gilded_blackstone")
+    else:
+        post, wall, roofset = "purpur_pillar", [("polished_blackstone_bricks", 3), ("obsidian", 2)], ("purpur_stairs", "purpur_slab", "crying_obsidian")
+    hall(s, 0, -40, 9, 5, 7, post, wall, roofset, door="south", ruin=0.38)
+    hall(s, -40, 0, 5, 8, 6, post, wall, roofset, door="east", ruin=0.42)
+    hall(s, 40, 0, 5, 8, 6, post, wall, roofset, door="west", ruin=0.42)
+    hall(s, 0, 39, 8, 5, 6, post, wall, roofset, door="north", ruin=0.48)
+    for side in (-1, 1):
+        for z in range(-34, 35, 4):
+            x = side * 37
+            if s.r.random() < 0.72:
+                pillar(s, x, z, s.r.randint(3, 7), post, s.mix(wall), broken=True)
+    for z in range(37, 48):
+        level = max(0, (z - 37) // 3)
+        for x in range(-7, 8):
+            stair = "prismarine_brick_stairs" if name == "jade_lotus" else "stone_brick_stairs"
+            s.set(x, level, z, stair, facing="north", half="bottom", shape="straight", waterlogged="false")
+    for x, z in ((-38, -38), (38, -38), (-38, 38), (38, 38)):
+        s.disc(x, z, -1, 5, wall)
+        for y in range(4): s.set(x, y, z, post)
+        light = "sea_lantern" if name == "jade_lotus" else "lantern"
+        s.set(x, 4, z, light, hanging="false", waterlogged="false")
+
 def altar(s, core):
     """Алтарь в центре и тайник под плитой."""
     s.disc(0, 0, -1, 2, [("chiseled_stone_bricks", 1)])
@@ -785,6 +815,7 @@ def main():
     out_dir = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[1] == "--preview" else None
     for name, (builder, core) in BUILDERS.items():
         s = builder()
+        outer_courtyard(s, name)
         altar(s, core)
         devastate(s, HITS[name])
         settle(s)
