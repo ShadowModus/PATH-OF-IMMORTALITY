@@ -229,6 +229,7 @@ public final class AncientDungeonBuilder {
             for (int y = 0; y < height; y++) w.setBlockState(c.add(x, y, roomZ), brick, 2);
             w.setBlockState(c.add(x, height, roomZ), trim, 2);
         }
+        for (int y = 0; y <= 3; y++) w.setBlockState(c.add(0, y, -24), Blocks.AIR.getDefaultState(), 2);
         w.setBlockState(c.add(0, 0, roomZ), Blocks.CHISELED_STONE_BRICKS.getDefaultState(), 3);
         if (random.nextBoolean()) w.setBlockState(c.add(0, 1, roomZ), Blocks.SOUL_LANTERN.getDefaultState(), 3);
     }
