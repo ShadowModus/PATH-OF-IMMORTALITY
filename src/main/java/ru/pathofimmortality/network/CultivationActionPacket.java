@@ -39,14 +39,14 @@ public class CultivationActionPacket {
         String name = "Духовный удар";
         int mode = 0;
         if (held == ModItems.AZURE_WIND_SWORD.get()) { name = "Лазурный рассекатель"; cost = 30; cooldown = 90; rank = 1; mode = 0; }
-        else if (held == ModItems.JADE_CLOUD_SPEAR.get()) { name = "Пронзающий дракон"; cost = 34; cooldown = 110; rank = 1; mode = 1; }
-        else if (held == ModItems.JADE_SPIRIT_FAN.get()) { name = "Тысяча нефритовых лепестков"; cost = 32; cooldown = 120; rank = 1; mode = 2; }
-        else if (held == ModItems.CELESTIAL_QI_STAFF.get()) { name = "Небесная молния"; cost = 36; cooldown = 130; rank = 2; mode = 3; }
+        else if (held == ModItems.JADE_CLOUD_SPEAR.get()) { name = "Пронзающий дракон"; cost = 34; cooldown = 110; rank = 2; mode = 1; }
+        else if (held == ModItems.JADE_SPIRIT_FAN.get()) { name = "Тысяча нефритовых лепестков"; cost = 42; cooldown = 150; rank = 4; mode = 2; }
+        else if (held == ModItems.CELESTIAL_QI_STAFF.get()) { name = "Небесная молния"; cost = 40; cooldown = 130; rank = 3; mode = 3; }
         else if (held == ModItems.CRIMSON_LOTUS_DAGGER.get()) { name = "Шаг алого лотоса"; cost = 24; cooldown = 65; rank = 0; mode = 4; }
-        else if (held == ModItems.THUNDER_HALBERD.get()) { name = "Громовой круг"; cost = 38; cooldown = 120; rank = 2; mode = 5; }
-        else if (held == ModItems.VOID_CHAIN_BLADE.get()) { name = "Цепь разрыва пустоты"; cost = 35; cooldown = 115; rank = 3; mode = 6; }
-        else if (held == ModItems.MOUNTAINBREAKER_AXE.get()) { name = "Раскол гор"; cost = 42; cooldown = 140; rank = 3; mode = 5; }
-        else if (held == ModItems.STARFALL_HAMMER.get()) { name = "Падающая звезда"; cost = 50; cooldown = 180; rank = 4; mode = 5; }
+        else if (held == ModItems.THUNDER_HALBERD.get()) { name = "Громовой круг"; cost = 38; cooldown = 120; rank = 3; mode = 5; }
+        else if (held == ModItems.VOID_CHAIN_BLADE.get()) { name = "Цепь разрыва пустоты"; cost = 40; cooldown = 115; rank = 4; mode = 6; }
+        else if (held == ModItems.MOUNTAINBREAKER_AXE.get()) { name = "Раскол гор"; cost = 45; cooldown = 140; rank = 4; mode = 5; }
+        else if (held == ModItems.STARFALL_HAMMER.get()) { name = "Падающая звезда"; cost = 55; cooldown = 180; rank = 5; mode = 5; }
         else if (held == ModItems.MOONLIGHT_UMBRELLA.get()) { name = "Лунный заслон"; cost = 30; cooldown = 150; rank = 2; mode = 7; }
         else if (held == ModItems.TWIN_SERPENT_BLADES.get()) { name = "Танец двух змей"; cost = 34; cooldown = 95; rank = 3; mode = 8; }
         else if (held == ModItems.SPIRITUAL_RIBBON.get()) { name = "Связывающая лента"; cost = 32; cooldown = 105; rank = 2; mode = 9; }
@@ -109,7 +109,7 @@ public class CultivationActionPacket {
                         nearest.getPosZ() - player.getPosZ()).normalize().scale(0.55D);
                 nearest.setMotion(nearest.getMotion().add(away)); nearest.velocityChanged = true;
             }
-            world.spawnParticle(mode == 3 ? ParticleTypes.ELECTRIC_SPARK
+            world.spawnParticle(mode == 3 ? ParticleTypes.CRIT
                     : mode == 6 ? ParticleTypes.PORTAL : ParticleTypes.CRIT,
                     nearest.getPosX(), nearest.getPosY() + nearest.getHeight() * 0.5D,
                     nearest.getPosZ(), 24, 0.35D, 0.45D, 0.35D, 0.12D);
