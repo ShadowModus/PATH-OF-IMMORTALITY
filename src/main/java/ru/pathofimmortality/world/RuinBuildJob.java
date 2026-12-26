@@ -220,6 +220,13 @@ final class RuinBuildJob {
         BlockState state = world.getBlockState(pos);
         if (state.isAir()) return false;
         Block block = state.getBlock();
+        // Глубоко под землёй доски, заборы и факелы - это обычно природные шахты.
+        // Там ищем только то, что ставит игрок.
+        if (pos.getY() < center.getY() - 8) {
+            return state.isIn(BlockTags.BEDS) || block == Blocks.CRAFTING_TABLE || block == Blocks.FURNACE
+                    || block == Blocks.BARREL || block == Blocks.ENCHANTING_TABLE
+                    || block == Blocks.BREWING_STAND || block == Blocks.ANVIL;
+        }
         if (state.hasTileEntity() || state.isIn(BlockTags.PLANKS) || state.isIn(BlockTags.DOORS)
                 || state.isIn(BlockTags.BEDS) || state.isIn(BlockTags.WOOL) || state.isIn(BlockTags.FENCES)
                 || block == Blocks.FARMLAND || block == Blocks.TORCH || block == Blocks.WALL_TORCH

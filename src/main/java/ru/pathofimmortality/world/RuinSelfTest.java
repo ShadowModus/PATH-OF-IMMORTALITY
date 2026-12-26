@@ -89,7 +89,9 @@ public final class RuinSelfTest {
             LOGGER.info("POI-SELFTEST {} moved into ocean at {}", sect.id, ocean);
             data.forcePosition(sect, ocean, i == 1);
             if (i == 0) {
+                long start = System.nanoTime();
                 data.ensureLandSites(world);
+                LOGGER.info("POI-SELFTEST land search took {} ms", (System.nanoTime() - start) / 1_000_000L);
                 check(sect.id + " moved to land at once", RuinSiteFinder.isGoodSite(world, sect.x, sect.z));
                 LOGGER.info("POI-SELFTEST {} now at {}", sect.id, sect.getPosition());
             }
