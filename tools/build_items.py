@@ -554,6 +554,24 @@ ITEMS = [azure_wind_sword, jade_cloud_spear, jade_spirit_fan, celestial_qi_staff
 
 # --- развёртка ---------------------------------------------------------------
 
+def hidden(model, el, at):
+    """Грань целиком внутри соседних брусков: её не видно, и рисовать незачем."""
+    if el["rot"] and el["rot"][1]:
+        return False
+    others = [o for o in model.elements if o is not el and not (o["rot"] and o["rot"][1])]
+    center = np.array([(a + b) / 2.0 for a, b in zip(el["f"], el["t"])])
+    steps = 9
+    for i in range(steps):
+        for j in range(steps):
+            p = np.array(at((i + .5) / steps, (j + .5) / steps), float)
+            out = p - center
+            size = np.array(el["t"], float) - np.array(el["f"], float)
+            axis = int(np.argmax(np.abs(out) / np.maximum(size, 1e-9)))
+            p[axis] += 0.01 * (1 if out[axis] >= 0 else -1)
+            if not any(all(o["f"][k] - 1e-6 <= p[k] <= o["t"][k] + 1e-6 for k in range(3)) for o in others):
+                return False
+    return True
+
 def face_points(f, t):
     """Для каждой грани: размеры и функция (u, v) -> точка, в порядке UV Minecraft."""
     (x0, y0, z0), (x1, y1, z1) = f, t
@@ -574,6 +592,8 @@ def texture(model):
     for el in model.elements:
         el["faces"] = {}
         for name, (w, h, at) in face_points(el["f"], el["t"]).items():
+            if hidden(model, el, at):
+                continue
             tw, th = max(1, int(round(w * RES))), max(1, int(round(h * RES)))
             img = np.zeros((th, tw, 4), np.uint8)
             for j in range(th):
@@ -586,6 +606,7 @@ def texture(model):
                 keys[key] = len(patches)
                 patches.append(img)
             el["faces"][name] = keys[key]
+    model.elements = [el for el in model.elements if el["faces"]]
     size = 64
     while True:
         pos, x, y, row, ok = [None] * len(patches), 0, 0, 0, True
@@ -729,6 +750,8 @@ def render(model, disp, size=300, ss=2):
     unit = n / 17.0
     for el in model.elements:
         for name, (w, h, at) in face_points(el["f"], el["t"]).items():
+            if name not in el["faces"]:
+                continue
             u1, v1, u2, v2 = el["faces"][name]
             quad = []
             for u, v in ((0, 0), (1, 0), (1, 1), (0, 1)):

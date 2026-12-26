@@ -33,9 +33,7 @@ public final class CultivationCommands {
                         source.sendFeedback(new StringTextComponent("Верхний мир недоступен."), false);
                         return 0;
                     }
-                    AncientSectWorldData data = overworld.getSavedData().getOrCreate(
-                            () -> AncientSectWorldData.createForWorld(overworld.getSeed(), overworld.getSpawnPoint()),
-                            AncientSectWorldData.DATA_NAME);
+                    AncientSectWorldData data = AncientSectWorldData.get(overworld);
                     source.sendFeedback(new StringTextComponent("§6Координаты четырёх древних владений:"), false);
                     for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
                         BlockPos pos = sect.getPosition();

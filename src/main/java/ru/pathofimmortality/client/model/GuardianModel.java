@@ -42,12 +42,24 @@ public class GuardianModel extends EntityModel<AncientGuardianEntity> {
     private final Map<String, Bone> bones = new LinkedHashMap<>();
     private final List<Bone> roots = new ArrayList<>();
     private ModelRenderer building;
+    private final Bone[] petals, drums, shards, blades;
 
     public GuardianModel(int variant) {
         this.variant = variant;
         textureWidth = GuardianGeometry.TEXTURE_WIDTH;
         textureHeight = GuardianGeometry.TEXTURE_HEIGHT[variant];
         GuardianGeometry.build(this, variant);
+        // Наборы одинаковых деталей ищем по имени один раз, а не в каждом кадре.
+        petals = series("petal");
+        drums = series("drum");
+        shards = series("orbitShard");
+        blades = series("flying");
+    }
+
+    private Bone[] series(String prefix) {
+        List<Bone> found = new ArrayList<>();
+        for (int i = 0; bones.containsKey(prefix + i); i++) found.add(bones.get(prefix + i));
+        return found.toArray(new Bone[0]);
     }
 
     void part(String name, String parent, float x, float y, float z, float rx, float ry, float rz) {
@@ -121,8 +133,7 @@ public class GuardianModel extends EntityModel<AncientGuardianEntity> {
         get("leftArm").rotateAngleX -= cast * 0.5F;
         get("rightArm").rotateAngleX -= cast * 0.5F;
         // Лотос за спиной дышит и раскрывается во время умения.
-        for (int i = 0; i < 9; i++) {
-            Bone petal = bones.get("petal" + i);
+        for (Bone petal : petals) {
             petal.part.rotateAngleZ = petal.rz * (1.0F + breath * 0.04F + cast * 0.22F);
             petal.part.rotateAngleX = -cast * 0.35F;
         }
@@ -147,8 +158,7 @@ public class GuardianModel extends EntityModel<AncientGuardianEntity> {
         // Барабаны медленно вращаются; умение прокручивает кольцо на пол-оборота.
         float eased = progress * progress * (3.0F - 2.0F * progress);
         get("drums").rotateAngleZ = age * 0.012F + eased * PI;
-        for (int i = 0; i < 8; i++) {
-            Bone drum = bones.get("drum" + i);
+        for (Bone drum : drums) {
             float spread = 1.0F + breath * 0.015F + cast * 0.14F;
             drum.part.setRotationPoint(drum.x * spread, drum.y * spread, drum.z);
         }
@@ -169,8 +179,8 @@ public class GuardianModel extends EntityModel<AncientGuardianEntity> {
         }
         get("halo").rotateAngleZ = age * 0.008F + progress * PI * 0.5F;
         get("orbit").rotateAngleY = age * 0.035F + progress * PI * 2.0F;
-        for (int i = 0; i < 6; i++) {
-            Bone shard = bones.get("orbitShard" + i);
+        for (int i = 0; i < shards.length; i++) {
+            Bone shard = shards[i];
             float reach = 1.0F + cast * 0.6F;
             shard.part.setRotationPoint(shard.x * reach,
                     shard.y + MathHelper.sin(age * 0.11F + i * 1.7F) * 2.5F, shard.z * reach);
@@ -189,8 +199,8 @@ public class GuardianModel extends EntityModel<AncientGuardianEntity> {
         // Летающие мечи парят; при умении веер делает оборот и целится вперёд.
         float eased = progress * progress * (3.0F - 2.0F * progress);
         get("fan").rotateAngleZ = MathHelper.sin(age * 0.03F) * 0.07F + eased * PI * 2.0F;
-        for (int i = 0; i < 7; i++) {
-            Bone blade = bones.get("flying" + i);
+        for (int i = 0; i < blades.length; i++) {
+            Bone blade = blades[i];
             float drift = MathHelper.sin(age * 0.09F + i * 1.3F) * 1.8F + cast * 12.0F;
             blade.part.setRotationPoint(MathHelper.sin(blade.rz) * drift,
                     -MathHelper.cos(blade.rz) * drift, blade.z);

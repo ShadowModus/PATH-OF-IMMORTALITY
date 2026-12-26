@@ -57,6 +57,8 @@ final class RuinBuildJob {
     private Phase phase = Phase.LOAD;
     private int candidate, cursor, wet, cooldown, constructionBlocks, dungeonStep;
     private BlockPos center;
+    /** Чанк только что загружен: остальная работа подождёт следующего тика. */
+    private boolean yield;
 
     RuinBuildJob(ServerWorld world, AncientSectWorldData data, AncientSectWorldData.AncientSectRecord sect) {
         this.world = world;
@@ -93,6 +95,7 @@ final class RuinBuildJob {
             return false;
         }
         long deadline = System.nanoTime() + TICK_BUDGET_NANOS;
+        yield = false;
         do {
             try {
                 step();
@@ -102,7 +105,7 @@ final class RuinBuildJob {
                 phase = Phase.FAILED;
             }
         } while (phase != Phase.DONE && phase != Phase.FAILED
-                && cooldown == 0 && System.nanoTime() < deadline);
+                && cooldown == 0 && !yield && System.nanoTime() < deadline);
         return phase == Phase.DONE || phase == Phase.FAILED;
     }
 
@@ -128,6 +131,7 @@ final class RuinBuildJob {
         int width = ((c.getX() + RADIUS + 2) >> 4) - minX + 1;
         int depth = ((c.getZ() + RADIUS + 2) >> 4) - minZ + 1;
         Chunk chunk = world.getChunk(minX + cursor % width, minZ + cursor / width);
+        yield = true;
         if (chunk.getInhabitedTime() > LIVED_IN_TICKS) {
             reject();
             return;
@@ -148,6 +152,7 @@ final class RuinBuildJob {
         int width = ((center.getX() + RADIUS + 2) >> 4) - minX + 1;
         int depth = ((center.getZ() + RADIUS + 2) >> 4) - minZ + 1;
         world.getChunk(minX + cursor % width, minZ + cursor / width);
+        yield = true;
         if (++cursor >= width * depth) {
             cursor = 0;
             phase = Phase.CLEAR;
@@ -196,7 +201,9 @@ final class RuinBuildJob {
         int spread = sorted[202] - sorted[22];
         // Не ставим огромный комплекс на склоне или в заболоченной низине.
         // Если ни одна площадка не подходит, поиск повторится позднее.
-        if (spread <= 12 && wet <= 12) {
+        // После нескольких переносов соглашаемся на более неровное место: основание всё сгладит.
+        int limit = sect.getMoves() >= 3 ? 24 : 12;
+        if (spread <= limit && wet <= limit) {
             // Принимаем первую площадку в допустимых пределах, не тратя минуты
             // на проверку десятков соседних вариантов.
             startBuilding();
@@ -249,10 +256,22 @@ final class RuinBuildJob {
         constructionBlocks = 0;
         if (++candidate < candidates.size()) {
             phase = Phase.LOAD;
+        } else if (data.relocate(world, sect)) {
+            LOGGER.warn("Ruin {}: no suitable site here, moved to {}", sect.id, sect.getPosition());
+            announceMove();
+            // Задание завершается; стройка начнётся, когда игрок подойдёт к новому месту.
+            phase = Phase.DONE;
         } else {
             LOGGER.warn("Ruin {}: every nearby site is inhabited or unsuitable, will retry later", sect.id);
             resetSearch();
             cooldown = RETRY_TICKS;
+        }
+    }
+
+    private void announceMove() {
+        for (net.minecraft.entity.player.ServerPlayerEntity player : world.getPlayers()) {
+            player.sendStatusMessage(new net.minecraft.util.text.StringTextComponent(
+                    "§eЗдесь нет следов «" + sect.name + "». Новые координаты: /poi ruins"), false);
         }
     }
 

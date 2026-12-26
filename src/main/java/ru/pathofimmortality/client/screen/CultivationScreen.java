@@ -67,6 +67,9 @@ public class CultivationScreen extends Screen {
     }
 
     private final List<Hotspot> hotspots = new ArrayList<>();
+    /** Пересчитывается только после нового пакета с сервера, а не каждый кадр. */
+    private CultivationSyncPacket snapshotSource;
+    private CultivatorData snapshot;
     private CultivationPath selected;
     private CultivationPath confirming;
     private long turnStarted;
@@ -105,6 +108,7 @@ public class CultivationScreen extends Screen {
 
     /** Копия данных культиватора на клиенте, чтобы цены и бонусы считались той же логикой, что на сервере. */
     private CultivatorData snapshot() {
+        if (snapshotSource == data) return snapshot;
         CompoundNBT tag = new CompoundNBT();
         tag.putString("PrimaryPath", data.primaryPath);
         tag.putString("SecondaryPath", data.secondaryPath);
@@ -112,6 +116,8 @@ public class CultivationScreen extends Screen {
         tag.putInt("DamagedMeridians", data.damagedMeridians);
         CultivatorData copy = new CultivatorData();
         copy.deserializeNBT(tag);
+        snapshotSource = data;
+        snapshot = copy;
         return copy;
     }
 

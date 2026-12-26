@@ -3,6 +3,7 @@ package ru.pathofimmortality.world;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.ListNBT;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.server.ServerWorld;
 import net.minecraft.world.storage.WorldSavedData;
 
 import java.util.ArrayList;
@@ -17,7 +18,62 @@ public class AncientSectWorldData extends WorldSavedData {
     private static final int DATA_VERSION = 4;
     private final List<AncientSectRecord> sects = new ArrayList<>();
 
+    /** Проверяли ли места руин после загрузки этого мира. */
+    private boolean sitesChecked;
+
     public AncientSectWorldData() { super(DATA_NAME); }
+
+    /** Данные сект верхнего мира; ещё не построенные руины при этом переносятся на сушу. */
+    public static AncientSectWorldData get(ServerWorld overworld) {
+        AncientSectWorldData data = overworld.getSavedData().getOrCreate(
+                () -> createForWorld(overworld.getSeed(), overworld.getSpawnPoint()), DATA_NAME);
+        if (!data.sitesChecked) data.ensureLandSites(overworld);
+        return data;
+    }
+
+    /** Исправляет и старые миры, где координаты попали в океан и стройка не начиналась. */
+    void ensureLandSites(ServerWorld world) {
+        sitesChecked = true;
+        for (AncientSectRecord sect : sects) {
+            if (sect.sited || sect.started || sect.generated) continue;
+            if (!RuinSiteFinder.isGoodSite(world, sect.x, sect.z)) relocate(world, sect);
+            sect.sited = true;
+            markDirty();
+        }
+    }
+
+    /** Переносит секту на ближайшую сушу не ближе 1000 блоков от остальных. */
+    boolean relocate(ServerWorld world, AncientSectRecord sect) {
+        BlockPos found = RuinSiteFinder.find(world, sect.x, sect.z, pos -> {
+            // Прежнее место и его окрестности уже не подошли.
+            if (sect.sited && distanceSq(pos, sect.x, sect.z) < 192L * 192L) return false;
+            for (AncientSectRecord other : sects) {
+                if (other != sect && distanceSq(pos, other.x, other.z) < 1000L * 1000L) return false;
+            }
+            return true;
+        });
+        if (found == null) return false;
+        sect.x = found.getX();
+        sect.y = found.getY();
+        sect.z = found.getZ();
+        sect.moves++;
+        markDirty();
+        return true;
+    }
+
+    private static long distanceSq(BlockPos pos, int x, int z) {
+        long dx = (long) pos.getX() - x, dz = (long) pos.getZ() - z;
+        return dx * dx + dz * dz;
+    }
+
+    /** Только для самопроверки: ставит секту в заданную точку, будто стройка ещё не начиналась. */
+    void forcePosition(AncientSectRecord sect, BlockPos pos, boolean sited) {
+        sect.x = pos.getX();
+        sect.z = pos.getZ();
+        sect.sited = sited;
+        sitesChecked = false;
+        markDirty();
+    }
 
     public static AncientSectWorldData createForWorld(long seed, BlockPos spawn) {
         AncientSectWorldData data = new AncientSectWorldData();
@@ -163,6 +219,8 @@ public class AncientSectWorldData extends WorldSavedData {
         private boolean discovered;
         private boolean generated;
         private boolean started;
+        private boolean sited;
+        private int moves;
         private String trialOwner = "";
         private int trialProgress = 0;
         private boolean claimed = false;
@@ -204,6 +262,8 @@ public class AncientSectWorldData extends WorldSavedData {
         /** Площадка выбрана и стройка начата; нужно, чтобы продолжить после перезахода. */
         public boolean isStarted() { return started; }
         public void markStarted() { started = true; }
+        /** Сколько раз секту переносили из-за неподходящей местности. */
+        int getMoves() { return moves; }
         public BlockPos getPosition() { return new BlockPos(x, y, z); }
 
         private CompoundNBT save() {
@@ -214,6 +274,7 @@ public class AncientSectWorldData extends WorldSavedData {
             tag.putString("LostTechnique", lostTechnique); tag.putString("Landmark", landmark);
             tag.putInt("X", x); tag.putInt("Y", y); tag.putInt("Z", z);
             tag.putBoolean("Discovered", discovered); tag.putBoolean("Generated", generated); tag.putBoolean("Started", started);
+            tag.putBoolean("Sited", sited); tag.putInt("Moves", moves);
             tag.putString("TrialOwner", trialOwner); tag.putInt("TrialProgress", trialProgress);
             tag.putBoolean("Claimed", claimed); tag.putString("ClaimedBy", claimedBy);
             return tag;
@@ -229,6 +290,8 @@ public class AncientSectWorldData extends WorldSavedData {
             sect.trialProgress = Math.max(0, Math.min(4, tag.getInt("TrialProgress")));
             sect.claimed = tag.getBoolean("Claimed");
             sect.started = tag.getBoolean("Started");
+            sect.sited = tag.getBoolean("Sited");
+            sect.moves = tag.getInt("Moves");
             sect.claimedBy = tag.getString("ClaimedBy");
             return sect;
         }

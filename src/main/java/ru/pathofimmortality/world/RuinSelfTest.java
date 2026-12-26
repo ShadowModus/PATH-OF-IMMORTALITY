@@ -1,6 +1,9 @@
 package ru.pathofimmortality.world;
 
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.EntityClassification;
+import net.minecraft.util.registry.Registry;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.ChestTileEntity;
 import net.minecraft.tileentity.TileEntity;
@@ -50,6 +53,11 @@ public final class RuinSelfTest {
                 AncientSectWorldData.DATA_NAME);
         ticks++;
         if (ticks == 20) {
+            checkSpawns(world);
+            moveIntoOcean(world, data);
+        }
+        // Перенесённая руина заканчивает задание, поэтому ставим в очередь повторно.
+        if (ticks >= 20 && ticks % 20 == 0) {
             for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
                 AncientRuinGenerator.enqueue(world, data, sect);
             }
@@ -67,6 +75,52 @@ public final class RuinSelfTest {
             LOGGER.info("POI-SELFTEST {}", failures == 0 ? "PASS" : "FAIL (" + failures + ")");
             server.initiateShutdown(false);
         }
+    }
+
+    /** Повторяет жалобу игрока: координаты секты оказались в океане. */
+    private static void moveIntoOcean(ServerWorld world, AncientSectWorldData data) {
+        // Первая секта: координаты ещё не проверялись (старый мир).
+        // Вторая: уже проверены, но площадку не удалось найти при стройке.
+        for (int i = 0; i < 2; i++) {
+            AncientSectWorldData.AncientSectRecord sect = data.getSects().get(i);
+            BlockPos ocean = findOcean(world, sect.x, sect.z);
+            check(sect.id + " test ocean found", ocean != null);
+            if (ocean == null) continue;
+            LOGGER.info("POI-SELFTEST {} moved into ocean at {}", sect.id, ocean);
+            data.forcePosition(sect, ocean, i == 1);
+            if (i == 0) {
+                data.ensureLandSites(world);
+                check(sect.id + " moved to land at once", RuinSiteFinder.isGoodSite(world, sect.x, sect.z));
+                LOGGER.info("POI-SELFTEST {} now at {}", sect.id, sect.getPosition());
+            }
+        }
+    }
+
+    private static BlockPos findOcean(ServerWorld world, int originX, int originZ) {
+        for (int ring = 0; ring < 200; ring++) {
+            for (int i = -ring; i <= ring; i++) {
+                int[][] points = {{i, -ring}, {i, ring}, {-ring, i}, {ring, i}};
+                for (int[] p : points) {
+                    int x = originX + p[0] * 128, z = originZ + p[1] * 128;
+                    boolean ocean = true;
+                    for (int dx = -160; dx <= 160 && ocean; dx += 80) {
+                        for (int dz = -160; dz <= 160 && ocean; dz += 80) {
+                            ocean = RuinSiteFinder.category(world, x + dx, z + dz) == Biome.Category.OCEAN;
+                        }
+                    }
+                    if (ocean) return new BlockPos(x, 64, z);
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void checkSpawns(ServerWorld world) {
+        long vanilla = world.getServer().func_244267_aX().getRegistry(Registry.BIOME_KEY).stream()
+                .flatMap(biome -> biome.getMobSpawnInfo().getSpawners(EntityClassification.MONSTER).stream())
+                .filter(spawner -> "minecraft".equals(spawner.type.getRegistryName().getNamespace()))
+                .count();
+        check("no vanilla monsters in biome spawn lists (" + vanilla + ")", vanilla == 0);
     }
 
     private static void verify(ServerWorld world, AncientSectWorldData.AncientSectRecord sect) {
@@ -88,6 +142,7 @@ public final class RuinSelfTest {
         LOGGER.info("POI-SELFTEST {} floor y={}, ground around: min={} median={} max={}",
                 id, c.getY(), around[0], around[8], around[15]);
         check(id + " floor matches terrain", c.getY() >= around[0] - 8 && c.getY() <= around[15] + 8);
+        check(id + " is not in the ocean", RuinSiteFinder.category(world, c.getX(), c.getZ()) != Biome.Category.OCEAN);
         List<RuinTemplate.Entry> blocks = RuinTemplate.load(id);
         int same = 0;
         for (RuinTemplate.Entry e : blocks) {

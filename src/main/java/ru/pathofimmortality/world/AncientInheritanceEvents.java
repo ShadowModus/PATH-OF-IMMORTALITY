@@ -38,8 +38,11 @@ public final class AncientInheritanceEvents {
         ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
         ServerWorld world = (ServerWorld) event.getWorld();
         BlockPos clicked = event.getPos();
-        AncientSectWorldData data = world.getSavedData().getOrCreate(
-                AncientSectWorldData::new, AncientSectWorldData.DATA_NAME);
+        // Испытания идут только в верхнем мире и только у рун и алтаря.
+        if (world.getDimensionKey() != net.minecraft.world.World.OVERWORLD) return;
+        net.minecraft.block.Block block = world.getBlockState(clicked).getBlock();
+        if (block != ModBlocks.ANCIENT_RUNE_STONE.get() && block != ModBlocks.SPIRIT_ALTAR.get()) return;
+        AncientSectWorldData data = AncientSectWorldData.get(world);
 
         for (AncientSectWorldData.AncientSectRecord sect : data.getSects()) {
             BlockPos vault = sect.getPosition().add(0, -40, 0);
