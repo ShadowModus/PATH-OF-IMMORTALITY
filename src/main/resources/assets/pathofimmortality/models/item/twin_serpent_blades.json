@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "pathofimmortality:item/azure_wind_sword"
+  }
+}
