@@ -11,10 +11,10 @@ import java.util.function.Predicate;
  * поэтому чанки при поиске не создаются и сервер не нагружается.
  */
 final class RuinSiteFinder {
-    private static final int STEP = 64;
+    private static final int STEP = 80;
     private static final int MAX_RING = 128;
-    /** Половина проверяемого квадрата: сама руина (38) и небольшой запас. */
-    private static final int MARGIN = 48;
+    /** Половина проверяемого квадрата: новая руина (50) и запас на подходы. */
+    private static final int MARGIN = 60;
 
     private RuinSiteFinder() { }
 
@@ -29,7 +29,7 @@ final class RuinSiteFinder {
 
     static boolean isGoodSite(ServerWorld world, int x, int z) {
         Biome.Category center = category(world, x, z);
-        // В горах площадка почти всегда слишком крутая для комплекса 77x77.
+        // В горах площадка почти всегда слишком крутая для комплекса 101x101.
         if (!isDry(center) || center == Biome.Category.EXTREME_HILLS) return false;
         for (int dx = -MARGIN; dx <= MARGIN; dx += 24) {
             for (int dz = -MARGIN; dz <= MARGIN; dz += 24) {
