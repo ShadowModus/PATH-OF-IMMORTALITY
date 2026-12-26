@@ -54,10 +54,6 @@ public class CultivationActionPacket {
             player.sendStatusMessage(new StringTextComponent("§7Возьмите в руку оружие с особой техникой."), true);
             return;
         }
-        if (!data.tryUseWeaponAbility(cost, cooldown, rank)) {
-            player.sendStatusMessage(new StringTextComponent("§cНедостаточно Ци, ранг культивации слишком низок или техника перезаряжается."), true);
-            return;
-        }
         ServerWorld world = (ServerWorld) player.world;
         List<LivingEntity> targets = world.getEntitiesWithinAABB(LivingEntity.class,
                 player.getBoundingBox().grow(mode == 3 ? 7.0D : 4.5D),
@@ -67,6 +63,14 @@ public class CultivationActionPacket {
         for (LivingEntity target : targets) {
             double distance = player.getDistanceSq(target);
             if (distance < nearestDistance) { nearestDistance = distance; nearest = target; }
+        }
+        if (nearest == null && mode != 7 && mode != 2 && mode != 5) {
+            player.sendStatusMessage(new StringTextComponent("§7" + name + ": рядом нет цели. Ци не потрачена."), true);
+            return;
+        }
+        if (!data.tryUseWeaponAbility(cost, cooldown, rank)) {
+            player.sendStatusMessage(new StringTextComponent("§cНедостаточно Ци, ранг культивации слишком низок или техника перезаряжается."), true);
+            return;
         }
         if (mode == 7) {
             player.addPotionEffect(new EffectInstance(Effects.RESISTANCE, 120, 1));
