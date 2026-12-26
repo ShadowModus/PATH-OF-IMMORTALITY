@@ -666,10 +666,10 @@ def outer_courtyard(s, name):
             x = side * 37
             if s.r.random() < 0.72:
                 pillar(s, x, z, s.r.randint(3, 7), post, s.mix(wall), broken=True)
-    for z in range(37, 48):
-        level = max(0, (z - 37) // 3)
+    stair = roofset[0]
+    for z in range(45, 51):
+        level = max(0, (z - 45) // 2)
         for x in range(-7, 8):
-            stair = "prismarine_brick_stairs" if name == "jade_lotus" else "stone_brick_stairs"
             s.set(x, level, z, stair, facing="north", half="bottom", shape="straight", waterlogged="false")
     for x, z in ((-38, -38), (38, -38), (-38, 38), (38, 38)):
         s.disc(x, z, -1, 5, wall)
