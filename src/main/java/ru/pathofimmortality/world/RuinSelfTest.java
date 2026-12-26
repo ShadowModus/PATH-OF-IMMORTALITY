@@ -128,8 +128,8 @@ public final class RuinSelfTest {
     private static void verify(ServerWorld world, AncientSectWorldData.AncientSectRecord sect) {
         String id = sect.id;
         BlockPos c = sect.getPosition();
-        for (int x = (c.getX() - 40) >> 4; x <= (c.getX() + 40) >> 4; x++) {
-            for (int z = (c.getZ() - 40) >> 4; z <= (c.getZ() + 40) >> 4; z++) world.getChunk(x, z);
+        for (int x = (c.getX() - 55) >> 4; x <= (c.getX() + 55) >> 4; x++) {
+            for (int z = (c.getZ() - 55) >> 4; z <= (c.getZ() + 55) >> 4; z++) world.getChunk(x, z);
         }
         // Пол должен соответствовать местности вокруг, а не уходить под землю.
         int[] around = new int[16];
@@ -156,11 +156,11 @@ public final class RuinSelfTest {
         check(id + " template >= 99%", same >= blocks.size() * 0.99);
         check(id + " surface chest", hasLoot(world, c.add("void_keepers".equals(id) ? 16 : -16, 0, 0)));
         check(id + " hidden chest", hasLoot(world, c.add(2, -2, 2)));
-        check(id + " entrance ladder", world.getBlockState(c.add(-9, -1, 0)).getBlock() == Blocks.LADDER);
-        BlockPos vault = c.add(0, -40, 0);
+        check(id + " entrance ladder", world.getBlockState(c.add(-10, -1, 0)).getBlock() == Blocks.LADDER);
+        BlockPos vault = c.add(0, -54, 0);
         check(id + " altar", world.getBlockState(vault).getBlock() == ModBlocks.SPIRIT_ALTAR.get());
-        for (BlockPos rune : new BlockPos[]{vault.add(0, 4, -5), vault.add(5, 4, 0),
-                vault.add(0, 4, 5), vault.add(-5, 4, 0)}) {
+        for (BlockPos rune : new BlockPos[]{vault.add(0, 8, -9), vault.add(9, 8, 0),
+                vault.add(0, 8, 9), vault.add(-9, 8, 0)}) {
             check(id + " rune " + rune, world.getBlockState(rune).getBlock() == ModBlocks.ANCIENT_RUNE_STONE.get());
         }
         int dungeonChests = 0;
@@ -173,7 +173,7 @@ public final class RuinSelfTest {
         LOGGER.info("POI-SELFTEST {} dungeon chests with loot: {}", id, dungeonChests);
         check(id + " dungeon loot", dungeonChests > 0);
         int guardians = world.getEntitiesWithinAABB(AncientGuardianEntity.class,
-                new AxisAlignedBB(c.add(-14, -45, -14), c.add(15, 2, 15)), g -> g.isAlive()).size();
+                new AxisAlignedBB(c.add(-16, -57, -16), c.add(17, 18, 17)), g -> g.isAlive()).size();
         LOGGER.info("POI-SELFTEST {} guardians: {}", id, guardians);
         check(id + " exactly one guardian", guardians == 1);
     }
