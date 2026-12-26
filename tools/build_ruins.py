@@ -173,7 +173,7 @@ def gate(s, z, post, beam, roofset, h=7, w=5):
 
 
 def entrance_well(s, post, cap, rail):
-    """Открытый спуск в архив: шахту прорезает AncientDungeonBuilder в x=-9..-7."""
+    """Открытый спуск в архив: шахту прорезает AncientDungeonBuilder в x=-11..-5."""
     for x in range(-10, -5):
         for z in range(-2, 3):
             edge = x in (-10, -6) or abs(z) == 2
