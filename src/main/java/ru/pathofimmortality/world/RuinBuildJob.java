@@ -32,10 +32,10 @@ import java.util.Random;
 final class RuinBuildJob {
     private static final Logger LOGGER = LogManager.getLogger();
     /** Половина ширины площадки: шаблоны 77x77, см. tools/build_ruins.py. */
-    static final int RADIUS = 38;
+    static final int RADIUS = 50;
     /** Нижний слой шаблона относительно пола владения. */
     static final int TEMPLATE_BOTTOM = -4;
-    private static final int CLEAR_HEIGHT = 40;
+    private static final int CLEAR_HEIGHT = 48;
     /** Сетка проверки построек через один блок: быстрее, но достаточно плотная для домов и стен. */
     private static final int SURVEY_STRIDE = 2;
     /** Бюджет работы за один тик. */
@@ -163,8 +163,8 @@ final class RuinBuildJob {
     private void survey() {
         BlockPos c = candidates.get(candidate);
         if (cursor < heights.length) {
-            int x = c.getX() - 35 + 5 * (cursor / 15);
-            int z = c.getZ() - 35 + 5 * (cursor % 15);
+            int x = c.getX() - RADIUS + 7 * (cursor / 15);
+            int z = c.getZ() - RADIUS + 7 * (cursor % 15);
             int y = groundHeight(x, z);
             if (!world.getBlockState(new BlockPos(x, y - 1, z)).getFluidState().isEmpty()) wet++;
             heights[cursor++] = y;
@@ -172,8 +172,8 @@ final class RuinBuildJob {
                 int[] sorted = heights.clone();
                 Arrays.sort(sorted);
                 int median = sorted[112];
-                // Подземелье уходит на 40 блоков вниз; ниже 48-й высоты оно не поместится.
-                if (median < 48 || median > 200) {
+                // Глубокий комплекс уходит примерно на 54 блока вниз.
+                if (median < 68 || median > 200) {
                     reject();
                     return;
                 }
@@ -187,7 +187,7 @@ final class RuinBuildJob {
         int x = c.getX() - RADIUS + (column / sampleSize) * SURVEY_STRIDE;
         int z = c.getZ() - RADIUS + (column % sampleSize) * SURVEY_STRIDE;
         BlockPos.Mutable pos = new BlockPos.Mutable();
-        for (int y = Math.max(1, center.getY() - 48); y <= center.getY() + CLEAR_HEIGHT; y++) {
+        for (int y = Math.max(1, center.getY() - 64); y <= center.getY() + CLEAR_HEIGHT; y++) {
             pos.setPos(x, y, z);
             if (isManMade(pos)) {
                 reject();
