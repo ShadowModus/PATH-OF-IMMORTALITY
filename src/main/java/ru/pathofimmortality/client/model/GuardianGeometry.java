@@ -10,14 +10,14 @@ final class GuardianGeometry {
 
     static void build(GuardianModel model, int variant) {
         switch (variant) {
-            case 0: jade(model); break;
-            case 1: thunder(model); break;
-            case 2: void(model); break;
-            default: sword(model); break;
+            case 0: jadeGuardian(model); break;
+            case 1: thunderGuardian(model); break;
+            case 2: voidGuardian(model); break;
+            default: swordGuardian(model); break;
         }
     }
 
-    private static void jade(GuardianModel m) {
+    private static void jadeGuardian(GuardianModel m) {
         m.part("body", null, 0F, 22F, 0F, 0F, 0F, 0F);
         m.box(210, 0, -11F, -28F, -6F, 22, 16, 12);
         m.box(197, 35, -9F, -12F, -5F, 18, 12, 10);
@@ -123,7 +123,7 @@ final class GuardianGeometry {
         m.box(326, 79, -3F, -3F, -3F, 6, 6, 6);
     }
 
-    private static void thunder(GuardianModel m) {
+    private static void thunderGuardian(GuardianModel m) {
         m.part("body", null, 0F, 24F, 0F, 0F, 0F, 0F);
         m.box(17, 0, -16F, -30F, -9F, 32, 18, 18);
         m.box(338, 0, -12F, -12F, -7F, 24, 12, 14);
@@ -266,7 +266,7 @@ final class GuardianGeometry {
         m.box(131, 152, -1F, -36F, -1F, 2, 3, 2);
     }
 
-    private static void void(GuardianModel m) {
+    private static void voidGuardian(GuardianModel m) {
         m.part("body", null, 0F, 18F, 0F, 0F, 0F, 0F);
         m.box(266, 0, -10F, -31F, -5F, 20, 16, 10);
         m.box(345, 55, -7F, -15F, -4F, 14, 10, 8);
@@ -397,7 +397,7 @@ final class GuardianGeometry {
         m.box(463, 79, -1F, 4F, -1F, 2, 4, 2);
     }
 
-    private static void sword(GuardianModel m) {
+    private static void swordGuardian(GuardianModel m) {
         m.part("body", null, 0F, 22F, 0F, 0F, 0F, 0F);
         m.box(341, 0, -11F, -29F, -6F, 22, 16, 12);
         m.box(188, 51, -9F, -13F, -5F, 18, 12, 10);

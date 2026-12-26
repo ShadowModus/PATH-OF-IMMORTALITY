@@ -729,11 +729,11 @@ def write_java(models):
     out.append("    static void build(GuardianModel model, int variant) {")
     out.append("        switch (variant) {")
     for i, m in enumerate(models[:-1]):
-        out.append("            case %d: %s(model); break;" % (i, m.key))
-    out.append("            default: %s(model); break;" % models[-1].key)
+        out.append("            case %d: %sGuardian(model); break;" % (i, m.key))
+    out.append("            default: %sGuardian(model); break;" % models[-1].key)
     out += ["        }", "    }", ""]
     for m in models:
-        out.append("    private static void %s(GuardianModel m) {" % m.key)
+        out.append("    private static void %sGuardian(GuardianModel m) {" % m.key)
         for p in m.parts:
             parent = "null" if p.parent is None else '"%s"' % p.parent
             out.append('        m.part("%s", %s, %s, %s);' % (
