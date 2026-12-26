@@ -34,6 +34,9 @@ public final class ClientInputEvents {
         if (minecraft.player == null || minecraft.world == null
                 || minecraft.currentScreen != null) return;
 
+        while (ClientSetup.WEAPON_ABILITY.isPressed()) {
+            CultivationNetwork.sendAction(CultivationActionPacket.WEAPON_ABILITY);
+        }
         while (ClientSetup.DODGE.isPressed()) {
             CultivationNetwork.sendAction(CultivationActionPacket.DODGE);
         }

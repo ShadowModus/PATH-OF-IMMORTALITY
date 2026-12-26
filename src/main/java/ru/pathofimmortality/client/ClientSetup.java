@@ -36,6 +36,9 @@ public final class ClientSetup {
     public static final KeyBinding QI_SHIELD = new KeyBinding(
             "key.pathofimmortality.qi_shield", InputMappings.Type.KEYSYM,
             GLFW.GLFW_KEY_C, "key.categories.pathofimmortality");
+    public static final KeyBinding WEAPON_ABILITY = new KeyBinding(
+            "key.pathofimmortality.weapon_ability", InputMappings.Type.KEYSYM,
+            GLFW.GLFW_KEY_R, "key.categories.pathofimmortality");
     public static final KeyBinding DODGE = new KeyBinding(
             "key.pathofimmortality.dodge", InputMappings.Type.KEYSYM,
             GLFW.GLFW_KEY_LEFT_ALT, "key.categories.movement");
@@ -56,6 +59,7 @@ public final class ClientSetup {
             ClientRegistry.registerKeyBinding(CLOUD_STEP);
             ClientRegistry.registerKeyBinding(SPIRITUAL_PALM);
             ClientRegistry.registerKeyBinding(QI_SHIELD);
+            ClientRegistry.registerKeyBinding(WEAPON_ABILITY);
         });
     }
 }
