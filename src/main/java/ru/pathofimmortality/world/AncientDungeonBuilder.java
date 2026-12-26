@@ -217,6 +217,7 @@ public final class AncientDungeonBuilder {
             }
         }
         // Камерная ниша в конце галереи.
+        for (int y = 0; y <= 3; y++) w.setBlockState(c.add(0, y, -24), Blocks.AIR.getDefaultState(), 2);
         int roomZ = -30, rx = 7, rz = 6;
         for (int x = -rx; x <= rx; x++) for (int z = -rz; z <= rz; z++) {
             boolean edge = Math.abs(x) == rx || Math.abs(z) == rz;
