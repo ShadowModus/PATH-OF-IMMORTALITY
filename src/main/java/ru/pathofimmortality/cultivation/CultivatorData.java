@@ -31,6 +31,7 @@ public class CultivatorData {
     private int cloudStepCooldown = 0;
     private int spiritualPalmCooldown = 0;
     private int qiShieldCooldown = 0;
+    private int weaponAbilityCooldown = 0;
 
     public CultivationRealm getRealm() { return realm; }
     public int getStage() { return stage; }
@@ -108,6 +109,7 @@ public class CultivatorData {
     public int getCloudStepCooldown() { return cloudStepCooldown; }
     public int getSpiritualPalmCooldown() { return spiritualPalmCooldown; }
     public int getQiShieldCooldown() { return qiShieldCooldown; }
+    public int getWeaponAbilityCooldown() { return weaponAbilityCooldown; }
 
     /**
      * Игровой год жизни проходит за 365 Minecraft-дней.
@@ -134,6 +136,17 @@ public class CultivatorData {
         if (cloudStepCooldown > 0) cloudStepCooldown--;
         if (spiritualPalmCooldown > 0) spiritualPalmCooldown--;
         if (qiShieldCooldown > 0) qiShieldCooldown--;
+        if (weaponAbilityCooldown > 0) weaponAbilityCooldown--;
+    }
+
+    public boolean tryUseWeaponAbility(int qiCost, int cooldownTicks, int requiredRealmOrdinal) {
+        if (tribulationActive || weaponAbilityCooldown > 0 || realm.ordinal() < requiredRealmOrdinal
+                || qi < getTechniqueQiCost(qiCost, "weapon_ability")) return false;
+        spendQi(getTechniqueQiCost(qiCost, "weapon_ability"));
+        weaponAbilityCooldown = Math.max(1, cooldownTicks);
+        meditating = false;
+        if (!primaryPath.isEmpty()) addPathMastery(1);
+        return true;
     }
 
     public boolean tryUseCloudStep() {
@@ -374,6 +387,7 @@ public class CultivatorData {
         tag.putInt("CloudStepCooldown", cloudStepCooldown);
         tag.putInt("SpiritualPalmCooldown", spiritualPalmCooldown);
         tag.putInt("QiShieldCooldown", qiShieldCooldown);
+        tag.putInt("WeaponAbilityCooldown", weaponAbilityCooldown);
         return tag;
     }
 
@@ -415,6 +429,7 @@ public class CultivatorData {
         cloudStepCooldown = Math.max(0, tag.getInt("CloudStepCooldown"));
         spiritualPalmCooldown = Math.max(0, tag.getInt("SpiritualPalmCooldown"));
         qiShieldCooldown = Math.max(0, tag.getInt("QiShieldCooldown"));
+        weaponAbilityCooldown = Math.max(0, tag.getInt("WeaponAbilityCooldown"));
     }
 
     public void copyFrom(CultivatorData other) {
@@ -449,5 +464,6 @@ public class CultivatorData {
         cloudStepCooldown = other.cloudStepCooldown;
         spiritualPalmCooldown = other.spiritualPalmCooldown;
         qiShieldCooldown = other.qiShieldCooldown;
+        weaponAbilityCooldown = other.weaponAbilityCooldown;
     }
 }
